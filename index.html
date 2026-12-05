@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Calab the Knight — A Very Serious Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#f4f1de; --gold:#ffd23f; --blue:#3d5a80; --dark:#0b1026;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body{ background:#05060f; height:100%; }
+  body{
+    font-family:'Press Start 2P', 'Courier New', monospace;
+    color:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    min-height:100vh; padding:10px; overscroll-behavior:none;
+    background:radial-gradient(ellipse at 50% 30%, #16204a 0%, #05060f 70%);
+    -webkit-user-select:none; user-select:none;
+  }
+  #wrap{
+    /* fit the width AND the height of any screen, portrait or landscape */
+    width:min(98vw, 980px, calc((100vh - 20px) * 16 / 9));
+    width:min(98vw, 980px, calc((100dvh - 20px) * 16 / 9));
+    position:relative;
+  }
+  #stage{
+    position:relative; width:100%; aspect-ratio:16/9;
+    background:#000; border:4px solid #2b3a67; border-radius:6px;
+    overflow:hidden; box-shadow:0 0 40px rgba(61,90,128,.55);
+    touch-action:none;
+  }
+  canvas{ width:100%; height:100%; display:block; image-rendering:pixelated; }
+  /* ---------- letterbox bars for the cinematic ---------- */
+  .bar{
+    position:absolute; left:0; width:100%; height:11%; background:#000; z-index:5;
+    transition:height 1.2s ease;
+  }
+  #barTop{ top:0; } #barBot{ bottom:0; }
+  .bar.closed{ height:0; }
+  #skipHint{
+    position:absolute; right:12px; bottom:12.5%; z-index:6;
+    font-size:10px; color:#cfd6ff; opacity:.85; display:none;
+    text-shadow:1px 1px 0 #000;
+  }
+  /* ---------- cinematic intro video backdrop ---------- */
+  #introVideo{
+    position:absolute; inset:0; width:100%; height:100%;
+    object-fit:cover; z-index:3; display:none; background:#000;
+    opacity:0; transition:opacity .6s ease; pointer-events:none;
+  }
+  #introText{
+    position:absolute; left:0; width:100%; bottom:13.5%; z-index:6;
+    text-align:center; font-size:15px; line-height:1.9; color:#f4f1de;
+    text-shadow:2px 2px 0 #000, 0 0 14px rgba(0,0,0,.8);
+    padding:0 34px; pointer-events:none;
+  }
+  /* ---------- dialogue / narration box ---------- */
+  #dlg{
+    position:absolute; left:3%; right:3%; bottom:3.5%; z-index:8;
+    background:rgba(8,12,38,.94); border:3px solid #e9e6d8; border-radius:8px;
+    padding:14px 16px 18px; min-height:96px; display:none;
+    box-shadow:0 4px 0 rgba(0,0,0,.5);
+    cursor:pointer;
+  }
+  #dlgName{ color:var(--gold); font-size:12px; margin-bottom:10px; }
+  #dlgText{ font-size:13px; line-height:1.9; color:#fff; white-space:pre-wrap; }
+  #dlgNext{
+    position:absolute; right:14px; bottom:8px; font-size:12px; color:var(--gold);
+    animation:bob 0.7s infinite alternate;
+  }
+  @keyframes bob{ from{ transform:translateY(0);} to{ transform:translateY(4px);} }
+  /* ---------- battle menu ---------- */
+  #menu{
+    position:absolute; left:3%; bottom:3.5%; z-index:9; display:none;
+    background:rgba(8,12,38,.95); border:3px solid #e9e6d8; border-radius:8px;
+    padding:10px; width:300px;
+  }
+  .mbtn{
+    display:block; width:100%; text-align:left; background:transparent; border:0;
+    color:#fff; font-family:inherit; font-size:13px; padding:12px 10px; cursor:pointer;
+    min-height:44px; touch-action:manipulation;
+  }
+  .mbtn:active{ background:#22336b; }
+  .mbtn:active .cur{ visibility:visible; }
+  .mbtn .cur{ visibility:hidden; color:var(--gold); }
+  .mbtn.sel, .mbtn:hover{ background:#22336b; }
+  .mbtn.sel .cur, .mbtn:hover .cur{ visibility:visible; }
+  .mbtn:disabled{ color:#5a6486; cursor:default; background:transparent; }
+  /* ---------- HUD (HP / MP) ---------- */
+  #hud{
+    position:absolute; right:3%; bottom:3.5%; z-index:9; display:none;
+    background:rgba(8,12,38,.95); border:3px solid #e9e6d8; border-radius:8px;
+    padding:12px 14px; width:300px; font-size:11px; line-height:2;
+  }
+  #hud .nm{ color:var(--gold); font-size:12px; }
+  .barWrap{ background:#232946; height:12px; border:2px solid #0a0a18; margin:2px 0 8px; }
+  .barFill{ height:100%; transition:width .35s ease; }
+  #hpFill{ background:linear-gradient(90deg,#57cc5e,#2e9e44); }
+  #mpFill{ background:linear-gradient(90deg,#5aa2ff,#2b5fc7); }
+  /* ---------- title / scores / end overlays ---------- */
+  .screen{
+    position:absolute; inset:0; z-index:20; display:none;
+    flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:20px; background:rgba(4,6,20,.55);
+  }
+  .screen.on{ display:flex; }
+  #titleScreen h1{
+    font-size:clamp(22px,5vw,44px); color:var(--gold); line-height:1.5;
+    text-shadow:3px 3px 0 #7a2d0e, 6px 6px 0 rgba(0,0,0,.6);
+    margin-bottom:8px;
+  }
+  #titleScreen .sub{ font-size:11px; color:#cfd6ff; margin-bottom:34px; line-height:2; }
+  .bigbtn{
+    font-family:inherit; font-size:15px; color:#fff; background:#22336b;
+    border:3px solid #e9e6d8; border-radius:8px; padding:13px 30px; margin:7px;
+    cursor:pointer; min-width:280px; min-height:48px; touch-action:manipulation;
+  }
+  .bigbtn.sel, .bigbtn:hover{ background:#3d5a80; color:var(--gold); }
+  .note{ font-size:9px; color:#8d97c4; margin-top:26px; line-height:2; }
+  #scoreScreen h2, #endScreen h2{ color:var(--gold); font-size:22px; margin-bottom:22px; line-height:1.6; }
+  table.scores{ border-collapse:collapse; font-size:12px; color:#fff; }
+  table.scores td, table.scores th{ padding:7px 16px; text-align:left; }
+  table.scores th{ color:var(--gold); }
+  table.scores tr:nth-child(even) td{ background:rgba(255,255,255,.06); }
+  #endStats{ font-size:12px; line-height:2.2; color:#fff; margin-bottom:18px; }
+  #nameRow{ display:none; margin:14px 0; }
+  #nameInput{
+    font-family:inherit; font-size:16px; padding:11px; width:230px; text-transform:uppercase;
+    background:#0b1026; color:var(--gold); border:3px solid #e9e6d8; border-radius:6px; text-align:center;
+  }
+  #banner{
+    position:absolute; top:13%; left:0; width:100%; z-index:15; text-align:center;
+    font-size:clamp(14px,3vw,24px); color:var(--gold); display:none;
+    text-shadow:2px 2px 0 #000; line-height:1.7; padding:0 20px;
+  }
+  #toast{
+    position:absolute; top:2.5%; right:2.5%; z-index:30; font-size:9px; color:#8d97c4;
+    background:rgba(8,12,38,.8); padding:6px 9px; border-radius:5px;
+  }
+  /* ---------- phones & small screens ---------- */
+  @media (max-width: 700px){
+    body{ padding:4px; }
+    #stage{ border-width:2px; }
+    #dlg{ left:2%; right:2%; bottom:2%; padding:10px 12px 16px; min-height:74px; }
+    #dlgName{ font-size:10px; margin-bottom:7px; }
+    #dlgText{ font-size:11px; line-height:1.8; }
+    #dlgNext{ right:10px; bottom:6px; }
+    /* battle menu goes full-width along the bottom... */
+    #menu{ left:2%; right:2%; width:auto; bottom:2%; padding:8px; }
+    .mbtn{ font-size:12px; }
+    /* ...and the HUD moves to the top-right so they never collide */
+    #hud{ top:2%; right:2%; bottom:auto; width:164px; padding:8px 10px; font-size:9px; line-height:1.8; }
+    #hud .nm{ font-size:10px; }
+    .barWrap{ height:10px; margin:1px 0 5px; }
+    .bigbtn{ min-width:0; width:88%; font-size:13px; padding:14px 18px; }
+    #titleScreen h1{ font-size:24px; }
+    #titleScreen .sub{ font-size:9px; margin-bottom:22px; }
+    .note{ font-size:8px; margin-top:18px; }
+    #scoreScreen h2, #endScreen h2{ font-size:16px; margin-bottom:16px; }
+    table.scores{ font-size:9px; }
+    table.scores td, table.scores th{ padding:5px 7px; }
+    #endStats{ font-size:10px; line-height:2; }
+    #nameInput{ width:170px; }
+    #skipHint{ font-size:8px; right:8px; }
+    #introText{ font-size:10px; padding:0 14px; bottom:14%; }
+    #banner{ top:9%; font-size:13px; }
+    #toast{ font-size:8px; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="game" width="960" height="540"></canvas>
+    <video id="introVideo" src="intro.mp4" muted loop playsinline preload="auto"></video>
+    <div id="introText"></div>
+    <div class="bar closed" id="barTop"></div>
+    <div class="bar closed" id="barBot"></div>
+    <div id="skipHint">TAP, CLICK OR PRESS ANY KEY TO SKIP &#9654;&#9654;</div>
+    <div id="banner"></div>
+    <div id="dlg"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgNext">&#9660;</div></div>
+    <div id="menu"></div>
+    <div id="hud">
+      <div class="nm">CALAB&nbsp;&nbsp;<span id="hudLv" style="color:#fff"></span></div>
+      <div>HP <span id="hudHpTxt"></span></div>
+      <div class="barWrap"><div class="barFill" id="hpFill"></div></div>
+      <div>MP <span id="hudMpTxt"></span></div>
+      <div class="barWrap"><div class="barFill" id="mpFill"></div></div>
+      <div style="color:#ffd23f">GOLD <span id="hudGold"></span> &nbsp; POTIONS <span id="hudPot"></span></div>
+    </div>
+
+    <div class="screen" id="titleScreen">
+      <h1>CALAB<br>THE KNIGHT</h1>
+      <div class="sub">~ A VERY SERIOUS QUEST ~<br>for the Golden D20 of the Northern War Table</div>
+      <button class="bigbtn" id="btnNew">&#9654; NEW GAME</button>
+      <button class="bigbtn" id="btnScores">HIGH SCORES</button>
+      <div class="note">ARROWS / TOUCH TO CHOOSE &nbsp;&bull;&nbsp; ENTER / TAP TO CONFIRM<br>M = MUTE &nbsp;&bull;&nbsp; NO POOL BOYS WERE BRUISED (MUCH)</div>
+    </div>
+
+    <div class="screen" id="scoreScreen">
+      <h2>&#9876; HALL OF LEGENDS &#9876;</h2>
+      <div id="scoreTable"></div>
+      <button class="bigbtn" id="btnScoresBack" style="margin-top:24px">BACK</button>
+    </div>
+
+    <div class="screen" id="endScreen">
+      <h2 id="endTitle">THE END</h2>
+      <div id="endStats"></div>
+      <div id="nameRow">
+        <div style="font-size:11px;margin-bottom:10px;color:#cfd6ff">ENTER YOUR NAME, LEGEND:</div>
+        <input id="nameInput" maxlength="10" placeholder="CALAB">
+        <button class="bigbtn" id="btnSaveScore" style="min-width:0;padding:11px 18px">SAVE</button>
+      </div>
+      <div id="endTable"></div>
+      <button class="bigbtn" id="btnAgain" style="margin-top:20px">PLAY AGAIN</button>
+    </div>
+
+    <div id="toast">M: SOUND ON</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   CALAB THE KNIGHT — a funny little FF4-style JRPG
+   One file. Canvas pixel art. No images were harmed (or used).
+   ============================================================ */
+var cv = document.getElementById('game');
+var ctx = cv.getContext('2d');
+var W = 960, H = 540;
+
+function $(id){ return document.getElementById(id); }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function rnd(a,b){ return a + Math.random()*(b-a); }
+function irnd(a,b){ return Math.floor(rnd(a,b+1)); }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+
+/* ============================================================
+   AUDIO — layered WebAudio SFX + a procedural chiptune loop.
+   No audio files: the music is composed in code, square-wave
+   lead + triangle bass, like the 16-bit bard intended.
+   Browsers demand a user gesture first, so everything wakes
+   up on the first click / keypress.
+   ============================================================ */
+var AC = null, muted = false, musicGain = null, sfxBus = null;
+function ensureAudio(){
+  if(AC){ if(AC.state === 'suspended') AC.resume(); return; }
+  try{
+    AC = new (window.AudioContext||window.webkitAudioContext)();
+    musicGain = AC.createGain(); musicGain.gain.value = muted ? 0 : 0.85;
+    musicGain.connect(AC.destination);
+    sfxBus = AC.createGain(); sfxBus.gain.value = 1;
+    sfxBus.connect(AC.destination);
+    if(musicMode && !musicTimer) startMusicScheduler();
+  }catch(e){ /* silence is also a sound */ }
+}
+function tone(freq, dur, type, vol, slideTo, delay, dest){
+  if(muted || !AC) return;
+  try{
+    var t0 = AC.currentTime + (delay || 0);
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'square';
+    o.frequency.setValueAtTime(freq, t0);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+    g.gain.setValueAtTime(vol || 0.06, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(dest || sfxBus || AC.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }catch(e){}
+}
+function beep(freq, dur, type, vol, slideTo){ tone(freq, dur, type, vol, slideTo, 0, null); }
+var noiseBuf = null;
+function noiseHit(dur, vol, freq, delay, q){
+  if(muted || !AC) return;
+  try{
+    if(!noiseBuf){
+      noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for(var i=0;i<d.length;i++) d[i] = Math.random()*2 - 1;
+    }
+    var t0 = AC.currentTime + (delay || 0);
+    var src = AC.createBufferSource(); src.buffer = noiseBuf;
+    src.playbackRate.value = rnd(0.85, 1.15);
+    var f = AC.createBiquadFilter(); f.type = 'bandpass';
+    f.frequency.value = freq || 1200; f.Q.value = q || 0.7;
+    var g = AC.createGain();
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(sfxBus || AC.destination);
+    src.start(t0); src.stop(t0 + dur + 0.02);
+  }catch(e){}
+}
+function sfx(name){
+  ensureAudio();
+  if(name==='select') beep(660,0.07,'square',0.05);
+  if(name==='confirm'){ beep(880,0.09,'square',0.06); tone(1318,0.09,'square',0.045,null,0.055); }
+  if(name==='swing'){ noiseHit(0.16,0.10,900,0,0.6); tone(700,0.14,'sine',0.03,180,0); }
+  if(name==='hit'){ noiseHit(0.09,0.13,500,0,0.8); beep(180,0.12,'sawtooth',0.10,60); beep(90,0.14,'triangle',0.10,45); }
+  if(name==='crit'){ noiseHit(0.16,0.16,700,0,0.7); beep(120,0.28,'sawtooth',0.13,38); beep(900,0.2,'square',0.07,1500); beep(1500,0.22,'square',0.05,2100,0.05); }
+  if(name==='hurt'){ beep(300,0.15,'triangle',0.10,110); noiseHit(0.07,0.06,350,0,0.8); }
+  if(name==='defend'){ beep(220,0.08,'square',0.06); beep(1180,0.16,'sine',0.05,900,0.03); noiseHit(0.05,0.05,2400,0,2); }
+  if(name==='telegraph'){ beep(98,0.22,'triangle',0.13,82); beep(98,0.22,'triangle',0.13,82,0.26); beep(65,0.4,'sawtooth',0.08,49,0.52); }
+  if(name==='sparkle'){ noiseHit(0.2,0.05,3000,0,1.5); beep(1200,0.09,'sine',0.07,1800); tone(1600,0.12,'sine',0.07,2200,0.07); tone(2093,0.16,'sine',0.06,2600,0.14); }
+  if(name==='potion'){ beep(500,0.1,'sine',0.07,750); tone(340,0.12,'sine',0.06,520,0.1); tone(750,0.16,'sine',0.07,1050,0.2); }
+  if(name==='run'){ noiseHit(0.25,0.05,600,0,0.6); beep(400,0.2,'square',0.05,900); }
+  if(name==='win'){ [523,659,784,1046,784,1046,1318].forEach(function(f,i){ setTimeout(function(){beep(f,0.18,'square',0.06);}, i*110); }); }
+  if(name==='lose'){ [400,350,300,200,150].forEach(function(f,i){ setTimeout(function(){beep(f,0.22,'triangle',0.08);}, i*160); }); }
+  if(name==='level'){ [660,880,1100,1320,1760].forEach(function(f,i){ setTimeout(function(){beep(f,0.12,'square',0.06);}, i*85); }); }
+}
+
+/* ---------------- the chiptune loop ---------------- */
+function mtof(m){ return 440 * Math.pow(2, (m - 69) / 12); }
+var MUSIC = {
+  title: { bpm:112,
+    lead:[76,0,79,0,84,0,79,0, 81,0,79,0,76,0,74,0, 76,0,79,0,81,0,79,0, 76,0,74,0,72,0,0,0],
+    bass:{0:48,4:55, 8:45,12:52, 16:41,20:48, 24:43,28:50} },
+  battle: { bpm:142,
+    lead:[57,0,0,57, 0,0,60,0, 57,0,0,57, 0,59,0,0, 57,0,0,57, 0,0,64,0, 62,0,60,0, 59,0,0,0],
+    bassRoot:[33,45,33,45, 33,45,33,45, 29,41,29,41, 31,43,31,43] }
+};
+var musicMode = null, musicTimer = null, musicStep = 0, musicNext = 0;
+function scheduleStep(stepIdx, t0){
+  var song = MUSIC[musicMode]; if(!song) return;
+  var stepDur = 60 / song.bpm / 2; // 8th notes
+  var lead = song.lead[stepIdx % song.lead.length];
+  if(lead){
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'square'; o.frequency.value = mtof(lead);
+    g.gain.setValueAtTime(0.038, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + stepDur * 0.92);
+    o.connect(g); g.connect(musicGain); o.start(t0); o.stop(t0 + stepDur);
+  }
+  var bassNote = 0;
+  if(song.bass){ bassNote = song.bass[stepIdx % 32] || 0; }
+  else if(song.bassRoot){ bassNote = song.bassRoot[stepIdx % song.bassRoot.length]; }
+  if(bassNote){
+    var o2 = AC.createOscillator(), g2 = AC.createGain();
+    o2.type = 'triangle'; o2.frequency.value = mtof(bassNote);
+    g2.gain.setValueAtTime(0.085, t0);
+    g2.gain.exponentialRampToValueAtTime(0.001, t0 + stepDur * 0.95);
+    o2.connect(g2); g2.connect(musicGain); o2.start(t0); o2.stop(t0 + stepDur);
+  }
+}
+function startMusicScheduler(){
+  if(musicTimer || !AC || !musicMode) return;
+  musicStep = 0; musicNext = AC.currentTime + 0.08;
+  musicTimer = setInterval(function(){
+    if(!AC || !musicMode){ return; }
+    var stepDur = 60 / MUSIC[musicMode].bpm / 2;
+    while(musicNext < AC.currentTime + 0.16){
+      scheduleStep(musicStep, musicNext);
+      musicNext += stepDur; musicStep++;
+    }
+  }, 40);
+}
+function setMusicMode(mode){
+  if(musicMode === mode) { if(mode) { ensureAudio(); startMusicScheduler(); } return; }
+  musicMode = mode;
+  if(!mode){ if(musicTimer){ clearInterval(musicTimer); musicTimer = null; } return; }
+  ensureAudio(); startMusicScheduler();
+}
+/* first gesture anywhere wakes the audio (autoplay rules) */
+function firstGesture(){
+  ensureAudio();
+  if(!musicMode) setMusicMode('title');
+}
+document.addEventListener('pointerdown', firstGesture);
+document.addEventListener('keydown', firstGesture);
+window.addEventListener('keydown', function(e){
+  if(e.key === 'm' || e.key === 'M'){
+    muted = !muted;
+    if(musicGain) musicGain.gain.value = muted ? 0 : 0.85;
+    $('toast').textContent = muted ? 'M: SOUND OFF' : 'M: SOUND ON';
+    $('toast').style.color = muted ? '#e5484d' : '';
+  }
+});
+
+/* ============================================================
+   PIXEL ART — everything drawn with chunky rectangles.
+   px() draws one "pixel" of the sprite grid.
+   ============================================================ */
+function makeDrawer(x, y, s){
+  return function(gx, gy, gw, gh, color){
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x + gx*s), Math.round(y + gy*s), Math.ceil(gw*s), Math.ceil(gh*s));
+  };
+}
+
+/* ---- CALAB: the Northern War Table's POOL BOY, and its champion.
+   Baseball cap with blonde hair escaping underneath, a TIGHT white
+   shirt (two sizes too small, riding up over a full six-pack),
+   visibly muscular arms, TIGHT jeans, and a pool skimmer net
+   gripped PROPERLY — fist wrapped around the handle, like a man
+   who has held one every day of his life. Because he has. ---- */
+function drawCalab(x, y, s, opts){
+  opts = opts || {};
+  var bob = opts.bob || 0;
+  y += bob;
+  var p = makeDrawer(x, y, s);
+  var SKIN = '#f2c094', SHADE = '#e0a878', DEEP = '#c9854e';
+
+  /* ---- legs: TIGHT jeans, denim hugging for its life ---- */
+  p(4,17,3,4,'#2b4a7f'); p(10,17,3,4,'#2b4a7f');
+  p(4,17,1,4,'#3a63a5'); p(10,17,1,4,'#3a63a5');       // front highlight seams
+  p(6,18,1,2,'#1d3357'); p(9,18,1,2,'#1d3357');        // inner shading
+  p(3,16,11,1,'#3b2f2f'); p(7,16,2,1,'#ffd23f');       // belt + heroic buckle
+  /* ---- sneakers, scuffed by a thousand pool decks ---- */
+  p(3,21,5,1,'#e9e6d8'); p(9,21,5,1,'#e9e6d8');
+  p(3,20,5,1,'#c9c4ae'); p(9,20,5,1,'#c9c4ae');
+
+  /* ---- back arm (right side): a bicep with its own postcode ---- */
+  p(12,9,3,3,'#f4f1de');                               // tight sleeve, straining
+  p(13,12,3,4,SKIN); p(14,12,1,3,'#ffd9ae');           // the arm + highlight
+  p(13,13,3,1,SHADE);
+  p(13,16,3,2,SKIN);                                   // fist
+
+  /* ---- torso: THE TIGHT SHIRT, riding up ---- */
+  p(3,9,11,5,'#f4f1de');                               // shirt, allegedly his size
+  p(3,13,11,1,'#d9d4bd');                              // hem, stretched to its limit
+  p(4,10,2,3,'#e6e1cd'); p(11,10,2,3,'#e6e1cd');       // pec shading (the shirt is FULL)
+  p(6,9,5,1,'#ffd23f');                                // gold chain (a gift from the deep end)
+  /* ---- ABS, fully out, six of them, nameable individually ---- */
+  p(5,14,7,2,SKIN);
+  p(8,14,1,2,DEEP);                                    // centre line
+  p(5,15,7,1,SHADE);                                   // the shelf between rows
+
+  /* ---- neck + head ---- */
+  p(7,8,3,1,SHADE);
+  p(4,3,9,6,SKIN);                                     // face
+  p(4,8,9,1,SHADE);                                    // jaw, heroic and square
+  p(7,7,3,1,'#a35b2a');                                // grin (confident, empty)
+  p(4,4,9,2,'#14141f');                                // SUNGLASSES of authority
+  p(5,4,2,1,'#9fd8ff'); p(10,4,2,1,'#9fd8ff');         // lens glints
+  /* ---- blonde hair escaping under the cap ---- */
+  p(3,3,1,5,'#ffd83d'); p(13,3,1,4,'#ffd83d');         // side locks
+  p(12,2,2,2,'#ffd83d');                               // back tuft
+  p(4,3,2,1,'#ffe970');                                // wisps under the brim
+  /* ---- BASEBALL CAP, worn like a crown ---- */
+  p(4,0,8,1,'#2f66c4');                                // dome top
+  p(3,1,10,2,'#2456a6');                               // dome
+  p(7,1,1,2,'#1b3f7d');                                // panel seam
+  p(7,0,2,1,'#ffd23f');                                // the button of power
+  p(-2,2,6,1,'#1b3f7d'); p(-2,3,5,1,'#16335f');        // brim, forward, shading the shades
+
+  /* ---- THE SKIMMER NET ----
+     Drawn AFTER the body so the grip reads clearly: the pole runs
+     through his fist, fingers wrapped over the top, thumb under. */
+  if(opts.swing){
+    // swung-through pose: pole levelled at chest height, net out front
+    p(-12,12,13,2,'#b8860b'); p(-12,13,13,1,'#8a5a0b');
+    p(-18,7,6,11,'#dfe6f2');
+    p(-17,8,4,9,'#8fc7e8');
+    p(-16,8,1,9,'#dfe6f2'); p(-14,8,1,9,'#dfe6f2');
+    p(-17,11,4,1,'#dfe6f2'); p(-17,14,4,1,'#dfe6f2');
+  } else {
+    // carry pose: pole angled up-forward from his hip hand to the net
+    p(-11,6,4,2,'#b8860b'); p(-7,8,4,2,'#b8860b'); p(-3,10,4,2,'#b8860b'); p(1,12,3,2,'#b8860b');
+    p(-11,7,4,1,'#8a5a0b'); p(-7,9,4,1,'#8a5a0b'); p(-3,11,4,1,'#8a5a0b'); p(1,13,3,1,'#8a5a0b');
+    p(-17,1,7,11,'#dfe6f2');                           // net frame
+    p(-16,2,5,9,'#8fc7e8');                            // the mesh (leaf-free, guaranteed)
+    p(-15,2,1,9,'#dfe6f2'); p(-13,2,1,9,'#dfe6f2');
+    p(-16,5,5,1,'#dfe6f2'); p(-16,8,5,1,'#dfe6f2');
+  }
+  /* ---- front arm + THE GRIP: sleeve, bicep, then a fist that
+         visibly WRAPS the pole at the handle ---- */
+  p(2,9,3,3,'#f4f1de');                                // tight sleeve
+  p(0,10,2,2,SKIN); p(0,11,2,1,SHADE);                 // bicep, arriving at the handle
+  p(-2,9,3,1,SKIN);                                    // fingers over the top of the pole
+  p(-1,10,1,2,SKIN);                                   // knuckles on the shaft
+  p(-2,12,3,1,SHADE);                                  // fingers curled underneath
+  p(-3,11,1,1,DEEP);                                   // thumb, doing its job
+
+  if(opts.sparkle){
+    p(2,0,1,1,'#fff6a5'); p(14,1,1,1,'#fff6a5'); p(7,-1,1,1,'#fff6a5'); p(11,0,1,1,'#ffffff');
+    p(6,14,1,1,'#fff6a5'); p(10,15,1,1,'#ffffff');     // the abs sparkle too. obviously.
+  }
+}
+
+/* ---- PUDDLE SLIME: mostly water and opinions. Scotty's puddle pet. ---- */
+function drawSlime(x, y, s){
+  var p = makeDrawer(x, y, s);
+  // layered body: highlight cap, mid green, deep shaded base
+  p(5,4,6,2,'#a5efab'); p(3,6,10,2,'#7be382');
+  p(2,8,12,4,'#57cc5e'); p(1,10,14,3,'#4cb856'); p(0,12,16,2,'#3fa34d');
+  p(0,13,16,1,'#2f7d38');
+  p(4,7,3,1,'#c9f7cd');                            // glossy sheen
+  // worried little face — it knows what a skimmer is
+  p(4,9,2,1,'#14532d'); p(10,9,2,1,'#14532d');      // brows, raised in alarm
+  p(4,10,2,3,'#ffffff'); p(10,10,2,3,'#ffffff');
+  p(5,11,1,2,'#14141f'); p(11,11,1,2,'#14141f');
+  p(7,13,3,1,'#14532d'); p(7,13,1,1,'#0d3a1f');    // wobbly mouth
+  // things it has eaten, visible through the goo
+  p(12,10,2,2,'#ffd23f'); p(12,10,1,1,'#ffe970');   // a gold coin (someone's tournament entry fee)
+  p(2,11,2,1,'#8a6d3b');                            // half a pretzel
+  p(13,3,2,2,'#bfefff'); p(14,1,1,2,'#bfefff');   // a heroic drip, mid-drip
+}
+
+/* ---- TAX GOBLIN: Scotty's accountant. Tie, briefcase, no mercy. ---- */
+function drawGoblin(x, y, s){
+  var p = makeDrawer(x, y, s);
+  p(0,4,4,2,'#6abe30'); p(0,5,4,1,'#4c9423'); p(13,4,4,2,'#6abe30'); p(13,5,4,1,'#4c9423'); // ears + shading
+  p(4,2,9,7,'#7ed957'); p(4,8,9,1,'#5cb83e');      // head + jaw shade
+  p(7,1,3,2,'#3b2f2f'); p(7,1,3,1,'#574747');      // tiny combover, gleaming
+  // glasses of judgement
+  p(4,5,4,3,'#14141f'); p(9,5,4,3,'#14141f'); p(8,6,1,1,'#14141f');
+  p(5,6,1,1,'#ffffff'); p(10,6,1,1,'#ffffff');     // beady eyes behind the glass
+  p(6,8,5,1,'#2d6a1e');                            // smug mouth
+  p(4,9,9,6,'#5b4a8a'); p(4,9,9,1,'#6d5aa8');      // purple waistcoat of doom + collar shade
+  p(8,9,1,6,'#c1272d'); p(7,10,3,1,'#c1272d');     // THE TIE (power red, clip-on)
+  p(1,10,3,5,'#7ed957'); p(13,10,3,5,'#7ed957');   // arms
+  p(0,14,4,5,'#7a4a21'); p(0,14,4,1,'#96602f'); p(1,16,2,1,'#ffd23f'); // briefcase + gold clasp
+  p(13,13,4,5,'#e9e6d8'); p(14,14,2,1,'#14141f'); p(14,16,2,1,'#14141f'); // clipboard + forms
+  p(4,15,3,4,'#3b2f2f'); p(10,15,3,4,'#3b2f2f');   // legs
+  p(3,19,4,1,'#14141f'); p(10,19,4,1,'#14141f'); p(3,19,4,1,'#2e2e3e');
+  p(15,17,3,3,'#ffd23f'); p(15,17,3,1,'#ffe970');  // coin purse, jingling with YOUR money
+}
+
+/* ---- FERAL KAREN: THE haircut, hoops, coffee. Demands the manager. ---- */
+function drawKaren(x, y, s){
+  var p = makeDrawer(x, y, s);
+  // THE haircut: angled bob — long and sweeping at the front, savage at the back
+  p(3,0,11,4,'#c9a227'); p(3,0,11,1,'#e0bc45');
+  p(2,2,3,10,'#c9a227'); p(2,11,3,1,'#a8861d');    // long front panel (her left)
+  p(12,2,3,6,'#c9a227'); p(12,7,3,1,'#a8861d');    // chopped back panel
+  p(13,1,3,3,'#c9a227');                           // the flick
+  p(4,4,9,6,'#f2c094'); p(4,9,9,1,'#e0a878');
+  p(3,7,1,2,'#ffd23f'); p(14,6,1,2,'#ffd23f');     // gold hoop earrings
+  p(4,5,9,2,'#14141f');                            // sunglasses of authority
+  p(5,5,2,1,'#9fd8ff'); p(10,5,2,1,'#9fd8ff');
+  p(7,8,3,1,'#b03060'); p(10,8,1,1,'#b03060');     // lipstick, applied angrily, slightly smudged
+  p(3,10,11,7,'#c73e7e'); p(3,10,11,1,'#e0589a');  // blouse of confrontation
+  p(2,10,1,6,'#a82d66');                           // purse strap, diagonal menace
+  p(7,10,3,3,'#ffffff'); p(8,11,1,1,'#14141f');    // name tag: "KAREN"
+  p(0,11,3,4,'#f2c094');
+  p(0,14,3,3,'#ffffff'); p(0,14,3,1,'#8a5a2b');    // coffee cup, fourth today, still not enough
+  p(14,11,3,4,'#f2c094');
+  p(14,9,3,4,'#9fd8ff');                           // phone, already recording you
+  p(15,10,1,2,'#14141f');
+  p(4,17,3,4,'#3b3b58'); p(10,17,3,4,'#3b3b58');   // leggings
+  p(3,21,4,1,'#e9e6d8'); p(10,21,4,1,'#e9e6d8');   // trainers, for chasing managers
+}
+
+/* ---- SIR CHUGS: Scotty's bouncer. Never missed a meal or a nap. ---- */
+function drawOgre(x, y, s){
+  var p = makeDrawer(x, y, s);
+  p(4,3,10,8,'#8a9a5b'); p(4,10,10,1,'#74824c');
+  p(3,2,12,3,'#6b7a43'); p(3,2,12,1,'#7d8f52');    // heavy brow ridge
+  p(5,5,2,1,'#5d6b3a'); p(11,5,2,1,'#5d6b3a');     // eyelids, half asleep, always
+  p(5,6,2,2,'#14141f'); p(11,6,2,2,'#14141f');
+  p(7,9,4,1,'#3f4a26'); p(8,9,1,2,'#ffffff'); p(10,9,1,2,'#ffffff'); // tusks
+  p(2,11,14,8,'#7a4a21');                          // vast belly-coat
+  p(2,11,14,2,'#5d3a1a');
+  p(6,11,6,3,'#e9e6d8'); p(7,12,4,2,'#c9c4ae');    // napkin bib, tucked in, ready
+  p(7,14,4,4,'#8a5a2b'); p(9,15,1,1,'#5d3a1a');    // belly + button under siege
+  p(0,12,3,6,'#8a9a5b'); p(15,12,3,6,'#8a9a5b');
+  p(0,16,3,3,'#c9854e'); p(1,15,1,2,'#e9e6d8');    // chicken leg, mid-snack
+  p(15,16,4,4,'#c0c8d8');                          // tankard
+  p(16,15,2,1,'#fff6a5');                          // froth
+  p(4,19,4,3,'#3b2f2f'); p(10,19,4,3,'#3b2f2f');
+  p(4,22,4,1,'#241d1d'); p(10,22,4,1,'#241d1d');   // boots of sitting down
+}
+
+/* ---- SCOTTY THE GAME GOBLIN: final boss. Hoarder of games,
+   ruiner of fun. He has never opened a single box he owns. ---- */
+function drawScotty(x, y, s){
+  var p = makeDrawer(x, y, s);
+  // cape of a king (a blanket he refuses to wash)
+  p(1,10,4,13,'#7d161c'); p(1,10,4,2,'#a01e24');
+  // the hoard he stands on: shrink-wrapped game boxes and loose dice
+  p(0,23,7,3,'#3d5a80'); p(0,23,7,1,'#54749e'); p(1,24,3,1,'#e9e6d8');
+  p(18,23,8,3,'#5b4a8a'); p(18,23,8,1,'#6d5aa8'); p(19,24,4,1,'#e9e6d8');
+  p(7,24,3,2,'#c1272d'); p(8,24,1,1,'#ffffff');    // a loose red die
+  p(15,25,2,1,'#ffd23f');
+  // legs: shorts of hoarding + gamer sneakers
+  p(8,20,3,3,'#3b3b58'); p(13,20,3,3,'#3b3b58');
+  p(7,23,4,1,'#e63946'); p(13,23,4,1,'#e63946');
+  // body: hoodie of hoarding, dice emblem, dice bag on the belt
+  p(6,12,13,8,'#3a2d55'); p(6,12,13,1,'#4c3d70');
+  p(10,13,5,5,'#ffd23f'); p(11,14,3,3,'#e6b62e');  // the golden D20 emblem (stylised)
+  p(12,15,1,1,'#7a2d0e');
+  p(6,19,13,1,'#241a3d');                          // belt line
+  p(16,19,3,3,'#7a4a21'); p(16,19,3,1,'#ffd23f');  // dice bag, bulging
+  // left arm: clutching a game controller, knuckles white
+  p(3,13,3,5,'#6abe30'); p(3,17,3,1,'#4c9423');
+  p(0,16,5,3,'#23232e'); p(1,17,1,1,'#e63946'); p(3,17,1,1,'#ffd23f'); // controller + buttons
+  // right arm: raised, brandishing THE GOLDEN D20 itself
+  p(19,11,3,4,'#6abe30'); p(19,10,3,1,'#7ed957');
+  p(21,4,6,6,'#ffd23f'); p(22,5,4,4,'#ffdf6b');   // THE GOLDEN D20
+  p(23,6,1,1,'#7a2d0e'); p(25,7,1,1,'#7a2d0e'); p(24,8,1,1,'#7a2d0e'); // pips of power
+  p(20,2,1,1,'#fff6a5'); p(27,3,1,1,'#ffffff'); p(24,1,1,1,'#fff6a5'); // it sparkles. it knows.
+  // ears: vast, goblin, faintly pointy with pride
+  p(0,5,5,2,'#6abe30'); p(0,6,5,1,'#e88ca0'); p(20,5,5,2,'#6abe30'); p(20,6,5,1,'#e88ca0');
+  // head
+  p(5,3,15,9,'#7ed957'); p(5,10,15,2,'#5cb83e');
+  p(8,3,9,2,'#6abe30');                            // brow shelf
+  p(6,6,3,3,'#ffffff'); p(15,6,3,3,'#ffffff');     // eyes, wild with hoard-lust
+  p(7,7,2,2,'#c1272d'); p(16,7,2,2,'#c1272d');     // red pupils. red.
+  p(6,5,4,1,'#3b2f2f'); p(15,5,4,1,'#3b2f2f');     // brows of a collector
+  p(10,9,5,2,'#2d6a1e'); p(12,10,1,1,'#ffd23f');   // grin + ONE GOLD TOOTH
+  p(11,12,3,1,'#4c9423');                          // chin scruff, unwashed since the last expansion
+  // CROWN: made of bottle caps and one bent fork, worn like he earned it
+  p(6,0,2,3,'#ffd23f'); p(10,-1,2,4,'#ffd23f'); p(15,0,2,3,'#ffd23f'); p(5,2,14,2,'#ffd23f');
+  p(5,3,14,1,'#e6b62e');
+  p(11,0,1,1,'#ffffff');                           // a die for a jewel, showing a 1. tragic.
+}
+
+var SPRITES = { calab: drawCalab, slime: drawSlime, goblin: drawGoblin, karen: drawKaren, ogre: drawOgre, scotty: drawScotty };
+
+/* ============================================================
+   BACKGROUND SCENES (all canvas, all rectangles, all glory)
+   ============================================================ */
+var stars = [];
+for(var i=0;i<130;i++) stars.push({x:Math.random()*W, y:Math.random()*300, s:Math.random()<0.2?3:2, tw:Math.random()*6.28});
+
+function drawSky(t){
+  var g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#070b24'); g.addColorStop(0.6,'#131c44'); g.addColorStop(1,'#1d2a55');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  for(var i=0;i<stars.length;i++){
+    var st = stars[i];
+    ctx.globalAlpha = 0.45 + 0.55*Math.abs(Math.sin(t/900 + st.tw));
+    ctx.fillStyle = '#e8ecff'; ctx.fillRect(st.x, st.y, st.s, st.s);
+  }
+  ctx.globalAlpha = 1;
+  // moon (slightly smug)
+  ctx.fillStyle = '#f4f1de'; ctx.fillRect(806,52,64,64);
+  ctx.fillStyle = '#131c44'; ctx.fillRect(788,44,40,50);
+  ctx.fillStyle = '#d9d4bd'; ctx.fillRect(838,84,8,8); ctx.fillRect(822,102,6,6);
+}
+function drawCastleSilhouette(){
+  ctx.fillStyle = '#0a0e22';
+  ctx.fillRect(0,430,W,110);
+  ctx.fillRect(120,300,90,140); ctx.fillRect(110,280,110,24);
+  ctx.fillRect(420,250,120,190); ctx.fillRect(408,228,144,26);
+  ctx.fillRect(750,310,80,130); ctx.fillRect(742,292,96,22);
+  ctx.fillRect(120,180,14,104); ctx.fillRect(196,180,14,104);
+  ctx.fillRect(112,166,30,16); ctx.fillRect(188,166,30,16);
+  ctx.fillRect(466,140,14,92); ctx.fillRect(458,126,30,16);
+  // flag of the Northern War Table (a golden D20, obviously)
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(478,96,4,32);
+  ctx.fillStyle = '#1d2a55'; ctx.fillRect(482,94,28,16);
+  ctx.fillStyle = '#ffd23f';
+  ctx.fillRect(492,96,8,2); ctx.fillRect(490,98,12,6); ctx.fillRect(492,104,8,2);
+  ctx.fillStyle = '#1d2a55'; ctx.fillRect(495,100,2,2);
+  // warm windows
+  ctx.fillStyle = '#ffca6a';
+  var wins = [[150,330],[176,380],[462,290],[492,340],[462,390],[778,350],[150,210],[472,170]];
+  for(var i=0;i<wins.length;i++) ctx.fillRect(wins[i][0], wins[i][1], 9, 13);
+}
+function drawGround(kind){
+  if(kind === 'field'){
+    ctx.fillStyle = '#274d27'; ctx.fillRect(0,428,W,112);
+    ctx.fillStyle = '#2f5c2f'; ctx.fillRect(0,428,W,10);
+    ctx.fillStyle = '#3a6e3a';
+    for(var i=0;i<40;i++) ctx.fillRect((i*67)%W, 452 + (i*37)%70, 4, 10);
+    ctx.fillStyle = '#8a6d3b'; ctx.fillRect(0,486,W,20);   // the Royal Road (a dirt track)
+  } else if(kind === 'dungeon'){
+    ctx.fillStyle = '#23232e'; ctx.fillRect(0,428,W,112);
+    ctx.fillStyle = '#2e2e3c'; ctx.fillRect(0,428,W,10);
+    ctx.fillStyle = '#17171f';
+    for(var j=0;j<12;j++) ctx.fillRect(j*86, 470 + (j%3)*22, 60, 4);
+    ctx.fillStyle = '#3a3a4d'; ctx.fillRect(60,120,26,308); ctx.fillRect(874,120,26,308);
+    ctx.fillStyle = '#ff9a3c'; ctx.fillRect(74,150,10,16); ctx.fillRect(888,150,10,16);
+    ctx.fillStyle = '#ffd23f'; ctx.fillRect(77,142,4,8); ctx.fillRect(891,142,4,8);
+  } else { // throne / boss room
+    ctx.fillStyle = '#2b2140'; ctx.fillRect(0,428,W,112);
+    ctx.fillStyle = '#8c1f28'; ctx.fillRect(330,428,300,112);
+    ctx.fillStyle = '#a12630'; ctx.fillRect(330,428,300,8);
+    ctx.fillStyle = '#3a2d55'; ctx.fillRect(0,428,W,8);
+  }
+}
+function drawThroneRoom(){
+  drawSky(0);
+  ctx.fillStyle = '#171233'; ctx.fillRect(0,60,W,380);
+  ctx.fillStyle = '#241a4d';
+  for(var i=0;i<5;i++) ctx.fillRect(70+i*190, 90, 60, 350);
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(70,84,W-140,8);
+  // THE THRONE (and beside it, the prize pedestal — empty. The D20 is gone. That's the whole problem.)
+  ctx.fillStyle = '#5b4a8a'; ctx.fillRect(430,300,100,90);
+  ctx.fillStyle = '#6d5aa8'; ctx.fillRect(420,270,120,36);
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(420,270,120,8);
+  ctx.fillStyle = '#3a2d55'; ctx.fillRect(566,336,44,54); // the prize pedestal
+  ctx.fillStyle = '#241a4d';                                // D20-shaped absence
+  ctx.fillRect(582,318,12,6); ctx.fillRect(578,324,20,12); ctx.fillRect(582,336,12,6);
+  drawGround('throne');
+}
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+var P = null;         // player
+var totalTurns = 0;
+function newPlayer(){
+  return { level:1, xp:0, xpNext:30, hp:42, maxhp:42, mp:12, maxmp:12,
+           atk:9, gold:0, potions:3 };
+}
+
+/* ============================================================
+   FLOATING DAMAGE NUMBERS + PARTICLES (battle juice)
+   ============================================================ */
+var floaters = [];
+function addFloater(x, y, text, color){
+  floaters.push({x:x, y:y, text:text, color:color, t:0});
+}
+var sparks = [];
+function addSparks(x, y, color, n){
+  for(var i=0;i<(n||10);i++)
+    sparks.push({x:x, y:y, vx:rnd(-3,3), vy:rnd(-4,0.5), t:0, life:irnd(18,34), color:color});
+}
+
+/* ============================================================
+   DIALOGUE — click / Enter advances. Typewriter, because drama.
+   ============================================================ */
+var advanceResolve = null;
+function waitAdvance(){
+  return new Promise(function(res){ advanceResolve = res; });
+}
+function doAdvance(){
+  if(advanceResolve){ var r = advanceResolve; advanceResolve = null; r(); }
+}
+$('dlg').addEventListener('click', function(){ sfx('select'); doAdvance(); });
+
+var typeTimer = null;
+function say(name, text){
+  return new Promise(function(resolve){
+    var dlg = $('dlg'); dlg.style.display = 'block';
+    $('dlgName').textContent = name;
+    var el = $('dlgText'); el.textContent = '';
+    var i = 0, full = text, done = false;
+    clearInterval(typeTimer);
+    typeTimer = setInterval(function(){
+      i += 2;
+      el.textContent = full.slice(0, i);
+      if(i >= full.length){ clearInterval(typeTimer); done = true; }
+    }, 14);
+    waitAdvance().then(function(){
+      if(!done){ clearInterval(typeTimer); el.textContent = full; done = true; return say2(resolve); }
+      dlg.style.display = 'none'; resolve();
+    });
+    function say2(res2){
+      // first click completed the line; wait for a second to move on
+      waitAdvance().then(function(){ dlg.style.display = 'none'; res2(); });
+    }
+  });
+}
+function hideDlg(){ $('dlg').style.display = 'none'; }
+
+function banner(text, ms){
+  return new Promise(function(res){
+    var b = $('banner'); b.textContent = text; b.style.display = 'block';
+    setTimeout(function(){ b.style.display = 'none'; res(); }, ms || 1600);
+  });
+}
+
+/* ============================================================
+   RENDER LOOP — one loop, scene functions swap underneath.
+   ============================================================ */
+var sceneFn = null, shake = 0, flashRed = 0;
+function frame(t){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  if(shake > 0){ ctx.translate(rnd(-shake,shake), rnd(-shake,shake)); shake *= 0.82; if(shake < 0.4) shake = 0; }
+  if(sceneFn) sceneFn(t || 0);
+  // floaters
+  for(var i=floaters.length-1;i>=0;i--){
+    var f = floaters[i]; f.t++;
+    ctx.font = '20px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000'; ctx.fillText(f.text, f.x+2, f.y - f.t*1.4 + 2);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y - f.t*1.4);
+    if(f.t > 55) floaters.splice(i,1);
+  }
+  // sparks
+  for(var j=sparks.length-1;j>=0;j--){
+    var s = sparks[j]; s.t++; s.x += s.vx; s.y += s.vy; s.vy += 0.22;
+    ctx.globalAlpha = 1 - s.t/s.life;
+    ctx.fillStyle = s.color; ctx.fillRect(s.x, s.y, 5, 5);
+    if(s.t >= s.life) sparks.splice(j,1);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  if(flashRed > 0){ ctx.fillStyle = 'rgba(255,40,40,' + flashRed + ')'; ctx.fillRect(0,0,W,H); flashRed -= 0.06; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ============================================================
+   THE CINEMATIC INTRO — a full movie, like Nine Lives Keep:
+   real video of the castle and the royal pool plays behind
+   the narration, letterboxed. The clip is 10 seconds, the
+   narration needs longer, so the video loops as a living
+   backdrop until the last line lands. If the video cannot
+   load or play, the old canvas castle scene takes over —
+   the movie must never break. (Skip: click / any key.)
+   ============================================================ */
+var skipIntro = false;
+function introScene(){
+  return new Promise(function(resolve){
+    skipIntro = false;
+    setMusicMode('title');
+    $('barTop').classList.remove('closed');
+    $('barBot').classList.remove('closed');
+    $('skipHint').style.display = 'block';
+    var start = performance.now();
+    var lines = [
+      [0,    'In the north stands a TABLE. A WAR TABLE. THE NORTHERN WAR TABLE.'],
+      [3100, 'The finest game shop in all of Snowlandia. Dice. Cards. Glory.'],
+      [6300, 'Tomorrow is TOURNAMENT DAY — and the prize is the GOLDEN D20.'],
+      [9600, 'But in the night, a thief crept past the booster packs...'],
+      [12700,'SCOTTY. THE GAME GOBLIN. Hoarder of games. Ruiner of fun.'],
+      [15900,'He stole the Golden D20 — to sink the Table before its big day.'],
+      [19200,'So the King summoned a champion. A hero. A legend.'],
+      [22300,'He got the pool boy.'],
+      [24300,'CALAB.']
+    ];
+    var LAST = 24300;
+
+    /* fallback backdrop: the canvas castle, exactly as before */
+    sceneFn = function(t){
+      drawSky(t); drawCastleSilhouette();
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillRect(0,0,W,Math.max(0, 60 - (t - start)/300));
+    };
+
+    /* ---- the video backdrop ---- */
+    var vid = $('introVideo');
+    var videoLive = false, settled = false;
+    function onPlaying(){
+      videoLive = true;
+      vid.style.opacity = '1';
+      sceneFn = function(){ ctx.fillStyle = '#000'; ctx.fillRect(0,0,W,H); };
+    }
+    function onVideoFail(){
+      vid.style.display = 'none';
+      vid.style.opacity = '0';
+      /* canvas sceneFn is already in place — the show goes on */
+    }
+    vid.addEventListener('playing', onPlaying);
+    vid.addEventListener('error', onVideoFail, true);
+    vid.style.display = 'block';
+    try{ vid.currentTime = 0; }catch(e){}
+    var pr = null;
+    try{ pr = vid.play(); }catch(e){ onVideoFail(); }
+    if(pr && pr.catch) pr.catch(function(){ onVideoFail(); });
+    /* if nothing is playing after 3s, trust the canvas instead */
+    setTimeout(function(){ if(!videoLive && !settled) onVideoFail(); }, 3000);
+
+    /* ---- narration over the top (HTML, so it sits above video) ---- */
+    var narTimer = setInterval(function(){
+      var el = performance.now() - start;
+      var cur = '';
+      for(var i=0;i<lines.length;i++) if(el >= lines[i][0]) cur = lines[i][1];
+      $('introText').textContent = cur;
+      if(el > LAST + 2800 && !skipIntro){ skipIntro = true; finish(); }
+    }, 100);
+
+    var onSkip = function(){
+      if(performance.now() - start < 400) return; // the NEW GAME click itself must not skip the movie
+      if(!skipIntro){ skipIntro = true; finish(); }
+    };
+    function finish(){
+      if(settled) return; settled = true;
+      clearInterval(narTimer);
+      document.removeEventListener('keydown', onSkip);
+      $('stage').removeEventListener('click', onSkip);
+      vid.removeEventListener('playing', onPlaying);
+      try{ vid.pause(); }catch(e){}
+      vid.style.display = 'none'; vid.style.opacity = '0';
+      $('introText').textContent = '';
+      $('skipHint').style.display = 'none';
+      resolve();
+    }
+    document.addEventListener('keydown', onSkip);
+    $('stage').addEventListener('click', onSkip);
+    // safety net: never trap the player in cinema forever
+    setTimeout(function(){ if(!skipIntro){ skipIntro = true; finish(); } }, 32000);
+  });
+}
+function closeBars(){
+  $('barTop').classList.add('closed');
+  $('barBot').classList.add('closed');
+}
+
+/* global keys: Enter/Space advance dialogue */
+document.addEventListener('keydown', function(e){
+  if($('dlg').style.display === 'block' && (e.key === 'Enter' || e.key === ' ')){
+    e.preventDefault(); doAdvance();
+  }
+});
+
+/* touch: keep gestures inside the game — no page scroll or pinch-zoom
+   while playing. Clicks/taps on buttons are untouched (touch-action:none
+   on #stage does the heavy lifting; this is the belt to its braces).
+   The name input is exempt so the phone keyboard behaves normally. */
+$('stage').addEventListener('touchmove', function(e){
+  if(e.target.id !== 'nameInput') e.preventDefault();
+}, { passive:false });
+$('stage').addEventListener('gesturestart', function(e){ e.preventDefault(); });
+$('stage').addEventListener('dblclick', function(e){ e.preventDefault(); });
+
+/* ============================================================
+   HUD + MENU
+   ============================================================ */
+function showHUD(on){
+  $('hud').style.display = on ? 'block' : 'none';
+  if(on) refreshHUD();
+}
+function refreshHUD(){
+  if(!P) return;
+  $('hudLv').textContent = 'Lv ' + P.level;
+  $('hudHpTxt').textContent = P.hp + '/' + P.maxhp;
+  $('hudMpTxt').textContent = P.mp + '/' + P.maxmp;
+  $('hpFill').style.width = clamp(P.hp/P.maxhp*100,0,100) + '%';
+  $('hpFill').style.background = P.hp/P.maxhp < 0.28 ? '#e5484d' : '';
+  $('mpFill').style.width = clamp(P.mp/P.maxmp*100,0,100) + '%';
+  $('hudGold').textContent = P.gold;
+  $('hudPot').textContent = P.potions;
+}
+
+var menuResolve = null, menuSel = 0, menuBtns = [];
+function openMenu(items){
+  return new Promise(function(resolve){
+    menuResolve = resolve; menuSel = 0;
+    var m = $('menu'); m.innerHTML = ''; menuBtns = [];
+    items.forEach(function(it, idx){
+      var b = document.createElement('button');
+      b.className = 'mbtn' + (idx === 0 ? ' sel' : '');
+      b.innerHTML = '<span class="cur">&#9654; </span>' + it.label;
+      if(it.disabled) b.disabled = true;
+      b.addEventListener('click', function(){ if(!it.disabled){ sfx('confirm'); pickMenu(idx); } });
+      b.addEventListener('mouseenter', function(){ if(!it.disabled){ menuSel = idx; paintMenu(); } });
+      m.appendChild(b); menuBtns.push(b);
+    });
+    m.style.display = 'block';
+  });
+}
+function paintMenu(){
+  menuBtns.forEach(function(b, i){ b.classList.toggle('sel', i === menuSel); });
+}
+function pickMenu(idx){
+  $('menu').style.display = 'none';
+  document.removeEventListener('keydown', menuKeys, true);
+  if(menuResolve){ var r = menuResolve; menuResolve = null; r(idx); }
+}
+function menuKeys(e){
+  if($('menu').style.display !== 'block') return;
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    e.preventDefault();
+    var d = e.key === 'ArrowDown' ? 1 : -1, n = menuSel, guard = 0;
+    do { n = (n + d + menuBtns.length) % menuBtns.length; guard++; }
+    while(menuBtns[n].disabled && guard < 10);
+    menuSel = n; sfx('select'); paintMenu();
+  }
+  if(e.key === 'Enter' || e.key === ' '){
+    e.preventDefault();
+    if(!menuBtns[menuSel].disabled){ sfx('confirm'); pickMenu(menuSel); }
+  }
+}
+document.addEventListener('keydown', function(e){
+  if($('menu').style.display === 'block') menuKeys(e);
+});
+
+/* ============================================================
+   MONSTERS
+   ============================================================ */
+var MONSTERS = {
+  slime: { name:'PUDDLE SLIME', sprite:'slime', scale:7, hp:30, atk:6, xp:18, gold:12,
+    intro:'A PUDDLE SLIME wobbles forth — one of Scotty\'s puddle pets! It is mostly water and opinions.',
+    lines:['The slime files a formal complaint about being hit.','The slime wobbles in a threatening puddle pattern.','The slime whispers: "moist."','The slime used to live under the Northern War Table. It never paid rent.'],
+    special:{ name:'MOIST EMBRACE', mult:1.5, line:'The slime opens its... everything. It is coming in for a HUG.' },
+    win:'The slime evaporates into a fine, smug mist. The road smells of chlorine and victory.' },
+  goblin: { name:'TAX GOBLIN', sprite:'goblin', scale:6.4, hp:46, atk:8, xp:26, gold:35,
+    intro:'A TAX GOBLIN blocks the road — Scotty\'s own accountant! He has already invoiced you for this battle.',
+    lines:['The goblin deducts 4 HP as a "processing fee."','The goblin asks if your skimmer is tax-deductible.','The goblin stamps your forehead: OVERDUE.','The goblin whispers: "Scotty sends his regards. And a late fee."'],
+    special:{ name:'AUDIT STORM', mult:1.6, line:'The goblin cracks his knuckles. "Random audit." Oh no.' },
+    win:'The goblin dies as he lived: itemised. His last words are a form number.' },
+  karen: { name:'FERAL KAREN', sprite:'karen', scale:6.2, hp:72, atk:10, xp:40, gold:48,
+    intro:'A FERAL KAREN appears! Scotty hired her. He paid in exposure. She demands the manager of this battle.',
+    lines:['Karen films you vertically. Devastating.','Karen says she knows the King personally. She does not.','Karen leaves a one-star review of your face.','Karen says the Northern War Table\'s chairs are "a disgrace."'],
+    special:{ name:'ONE-STAR REVIEW', mult:1.6, line:'Karen is already typing. It is about you. It is ALL about you.' },
+    win:'Karen storms off to find the manager of the afterlife.' },
+  ogre: { name:'SIR CHUGS', sprite:'ogre', scale:6.8, hp:92, atk:12, xp:55, gold:60,
+    intro:'SIR CHUGS lumbers in — Scotty\'s bouncer! He has eaten three lunches and shows no remorse.',
+    lines:['Sir Chugs burps in your general direction.','Sir Chugs sits down. The ground files a complaint.','Sir Chugs asks if you are going to finish that. You are not food. Probably.','Sir Chugs once ate a chair at the Northern War Table. A good chair. A load-bearing chair.'],
+    special:{ name:'BELLY FLOP OF AGES', mult:1.7, line:'Sir Chugs rises to his full height. The sun is blotted out.' },
+    win:'Sir Chugs falls asleep mid-fall. A champion to the end.' },
+  scotty: { name:'SCOTTY THE GAME GOBLIN', sprite:'scotty', scale:6.6, hp:145, atk:14, xp:150, gold:250,
+    intro:'SCOTTY THE GAME GOBLIN descends from his hoard! The Golden D20 gleams in his grubby hand!',
+    lines:['Scotty cackles: "Mint condition! Never played! That is the POINT of games!"','Scotty owns three copies of this battle. He will not open any of them.','Scotty hisses: "The Table\'s dice roll TOO fairly. It makes me sick."','Scotty checks the price guide. Your friendship is worth 40 cents.'],
+    special:{ name:'HOARD BOMBARDMENT', mult:1.8, line:'Scotty hurls a mint-condition board game at you. STILL IN SHRINK!' },
+    win:'SCOTTY is defeated! The Golden D20 rolls free — a natural 20, obviously.' }
+};
+
+/* ============================================================
+   BATTLE — FF4-style: hero right, monster left, menu bottom.
+   ============================================================ */
+var B = null; // battle state
+function battleScene(t){
+  var kind = B ? B.ground : 'field';
+  if(kind === 'throne'){ drawSky(t); drawThroneRoom(); }
+  else { drawSky(t); drawGround(kind); }
+  // monster (left) — idle bob with its own rhythm, recoil when hit
+  if(B && B.mon.hp > 0){
+    if(B.monRecoil) B.monRecoil *= 0.84;
+    if(B.monLungeCur === undefined) B.monLungeCur = 0;
+    B.monLungeCur += ((B.monLunge || 0) - B.monLungeCur) * 0.38;
+    var mx = 190 + B.monLungeCur + (B.monRecoil || 0), my = 300;
+    var bobSpd = 260 + (B.mon.name.length % 5) * 40;
+    if(B.monFlash > 0){ ctx.globalAlpha = 0.35 + 0.3*Math.sin(t/30); }
+    SPRITES[B.mon.sprite](mx, my + Math.sin(t/bobSpd)*4.5, B.mon.scale, {});
+    ctx.globalAlpha = 1;
+    // monster HP bar
+    ctx.fillStyle = '#0a0a18'; ctx.fillRect(150, 262, 220, 16);
+    ctx.fillStyle = '#e5484d'; ctx.fillRect(153, 265, 214 * clamp(B.mon.hp/B.mon.maxhp,0,1), 10);
+    ctx.font = '11px "Press Start 2P", monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff'; ctx.fillText(B.mon.name, 260, 250);
+  }
+  // Calab (right) — lunges with weight, net SWINGS on contact
+  if(P && P.hp > 0){
+    if(B){
+      if(B.heroCur === undefined) B.heroCur = 0;
+      B.heroCur += ((B.heroLunge || 0) - B.heroCur) * 0.42;
+      if(B.swingT > 0) B.swingT--;
+    }
+    var cx = 640 - (B ? B.heroCur : 0);
+    var swinging = B && B.swingT > 0;
+    drawCalab(cx, 292 + Math.sin(t/280)*4, 6.4, { sparkle: B && B.sparkle > 0, swing: swinging });
+    if(swinging){
+      // the swoosh: a fat arc where the net just passed through the air
+      ctx.save();
+      ctx.globalAlpha = 0.28 + 0.1*Math.sin(t/20);
+      ctx.strokeStyle = '#dfe6f2'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx - 60, 350, 92, Math.PI * 0.95, Math.PI * 1.55); ctx.stroke();
+      ctx.globalAlpha = 0.16;
+      ctx.beginPath(); ctx.arc(cx - 60, 350, 112, Math.PI * 1.0, Math.PI * 1.5); ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+function damageRoll(base, spread){
+  return Math.max(1, Math.round(base + rnd(-spread, spread)));
+}
+
+async function runBattle(key, ground){
+  var def = MONSTERS[key];
+  var mon = { name:def.name, sprite:def.sprite, scale:def.scale, hp:def.hp, maxhp:def.hp, atk:def.atk };
+  B = { mon:mon, ground:ground || 'field', heroLunge:0, heroCur:0, monLunge:0, monLungeCur:0,
+        monFlash:0, monRecoil:0, sparkle:0, swingT:0 };
+  sceneFn = battleScene;
+  setMusicMode('battle');
+  showHUD(true);
+  await banner(def.intro, 2100);
+  var fled = false, defending = false, turnNo = 0;
+
+  while(P.hp > 0 && mon.hp > 0){
+    refreshHUD();
+    var items = [
+      { label:'FIGHT' },
+      { label:'SPECIAL — Dazzling Skim (8 MP)', disabled: P.mp < 8 },
+      { label:'DEFEND (+4 MP)' },
+      { label:'ITEM — Potion x' + P.potions, disabled: P.potions <= 0 },
+      { label:'RUN' }
+    ];
+    var choice = await openMenu(items);
+    totalTurns++; turnNo++;
+
+    if(choice === 4){ // RUN
+      if(key === 'scotty'){
+        await say('NARRATOR', 'You cannot run from Scotty. He has your scent, your store credit, and a loyalty card in your name.');
+      } else if(Math.random() < 0.65){
+        sfx('run');
+        await say('CALAB', 'A strategic backstroke — backwards!');
+        fled = true; break;
+      } else {
+        await say('NARRATOR', 'Calab trips over his own skimmer net. The escape is... postponed.');
+      }
+    }
+    else if(choice === 3){ // POTION
+      P.potions--; sfx('potion');
+      var heal = Math.min(45, P.maxhp - P.hp); P.hp += heal;
+      addFloater(720, 270, '+' + heal, '#7be382'); addSparks(700, 320, '#7be382', 12);
+      refreshHUD();
+      await say('CALAB', 'Glug glug. Tastes like cherries, chlorine and poor decisions. (+' + heal + ' HP)');
+    }
+    else if(choice === 2){ // DEFEND — brace behind the net, breathe, recover MP
+      sfx('defend');
+      defending = true;
+      var mpGain = Math.min(4, P.maxmp - P.mp); P.mp += mpGain;
+      addFloater(720, 270, 'DEFEND', '#9fd8ff');
+      if(mpGain > 0) addFloater(720, 310, '+' + mpGain + ' MP', '#5aa2ff');
+      refreshHUD();
+      await say('NARRATOR', irnd(0,1) === 0
+        ? 'Calab braces behind the skimmer net. It is mostly holes. He believes in the holes.'
+        : 'Calab catches his breath and flexes, briefly, at no one. The shirt survives. Somehow.');
+    }
+    else { // FIGHT / SPECIAL — lunge in, SWING the net, monster recoils
+      var special = (choice === 1);
+      if(special){ P.mp -= 8; B.sparkle = 30; }
+      var crit = Math.random() < 0.15;
+      var dmg = damageRoll(P.atk * (special ? 1.9 : 1), 3);
+      if(crit) dmg = Math.round(dmg * 1.8);
+      B.heroLunge = 175; sfx('swing');
+      await sleep(170);
+      B.swingT = 12; sfx(special ? 'sparkle' : (crit ? 'crit' : 'hit'));
+      mon.hp -= dmg; B.monFlash = 22; B.monRecoil = 30;
+      if(crit) shake = 9;
+      addFloater(280, 280, dmg + (crit ? '!' : ''), crit ? '#ffd23f' : '#ffffff');
+      addSparks(300, 330, special ? '#fff6a5' : '#dfe6f2', special ? 18 : 10);
+      await sleep(300);
+      B.heroLunge = 0;
+      await sleep(120);
+      refreshHUD();
+      if(mon.hp <= 0) break;
+      if(special) await say('NARRATOR', 'The Dazzling Skim! He skims the monster like a leaf in the deep end. His hair sparkles so hard the monster needs a moment.');
+    }
+
+    // ---- monster's turn ----
+    if(mon.hp > 0 && P.hp > 0){
+      await sleep(250);
+      var useSpecial = def.special && turnNo > 1 && Math.random() < 0.32;
+      if(useSpecial){
+        // TELEGRAPHED: the joke lands first, then the move does
+        sfx('telegraph');
+        await banner(mon.name + ' is winding up...', 950);
+        await say(mon.name, def.special.line);
+        await sleep(200);
+      } else if(Math.random() < 0.45){
+        await say(mon.name, def.lines[irnd(0, def.lines.length-1)]);
+      }
+      B.monLunge = useSpecial ? 175 : 130; sfx('swing');
+      await sleep(170);
+      var mdmg = damageRoll(mon.atk * (useSpecial ? def.special.mult : 1), 2.5);
+      var blocked = false;
+      if(defending){ mdmg = Math.max(1, Math.ceil(mdmg / 2)); blocked = true; defending = false; }
+      P.hp -= mdmg; flashRed = 0.28; sfx(useSpecial ? 'crit' : 'hurt');
+      if(useSpecial) shake = 7;
+      if(useSpecial) addFloater(700, 225, def.special.name + '!', '#ffd23f');
+      addFloater(720, 270, mdmg + (blocked ? ' (blocked)' : ''), blocked ? '#9fd8ff' : '#ff7b72');
+      addSparks(690, 330, '#ff7b72', useSpecial ? 14 : 7);
+      await sleep(280);
+      B.monLunge = 0;
+      await sleep(100);
+      refreshHUD();
+      if(P.hp <= 0) break;
+    }
+    if(B.monFlash > 0) B.monFlash = 0;
+    if(B.sparkle > 0) B.sparkle = 0;
+  }
+
+  showHUD(false);
+  setMusicMode('title');
+  if(P.hp <= 0){
+    sfx('lose');
+    sceneFn = function(t){ drawSky(t); drawGround('field'); };
+    await say('NARRATOR', 'Calab has fallen. His hair, however, remains perfect. Somewhere, Scotty laughs over a shrink-wrapped board game.');
+    B = null;
+    return 'lose';
+  }
+  if(fled){ B = null; return 'fled'; }
+
+  sfx('win');
+  P.gold += def.gold; P.xp += def.xp;
+  await banner('VICTORY!\n+' + def.xp + ' XP   +' + def.gold + ' GOLD', 1800);
+  await say('NARRATOR', def.win);
+  // level up?
+  while(P.xp >= P.xpNext){
+    P.level++; P.xp -= P.xpNext; P.xpNext = Math.round(P.xpNext * 1.5);
+    P.maxhp += 9; P.maxmp += 3; P.atk += 3; P.hp = P.maxhp; P.mp = P.maxmp;
+    sfx('level');
+    await banner('LEVEL UP! Calab is now level ' + P.level + '!\nHis confidence grows. Nothing else does, but still.', 2000);
+  }
+  B = null;
+  return 'win';
+}
+
+/* ============================================================
+   HIGH SCORES — localStorage, top 10, key: calabHighScores
+   ============================================================ */
+var SCORE_KEY = 'calabHighScores';
+function loadScores(){
+  try{
+    var s = JSON.parse(localStorage.getItem(SCORE_KEY) || '[]');
+    return Array.isArray(s) ? s : [];
+  }catch(e){ return []; }
+}
+function saveScore(name, score, result){
+  var list = loadScores();
+  list.push({ name:(name || 'CALAB').toUpperCase().slice(0,10), score:score, result:result,
+              date:new Date().toISOString().slice(0,10) });
+  list.sort(function(a,b){ return b.score - a.score; });
+  list = list.slice(0,10);
+  try{ localStorage.setItem(SCORE_KEY, JSON.stringify(list)); }catch(e){}
+  return list;
+}
+function scoreTableHTML(list){
+  if(!list.length) return '<div style="font-size:12px;color:#cfd6ff;line-height:2">NO LEGENDS YET.<br>THE HALL IS EMPTY. THE HALL IS ALSO A BROOM CUPBOARD.</div>';
+  var h = '<table class="scores"><tr><th>#</th><th>NAME</th><th>SCORE</th><th>FATE</th><th>DATE</th></tr>';
+  list.forEach(function(s, i){
+    h += '<tr><td>' + (i+1) + '</td><td>' + s.name + '</td><td>' + s.score + '</td><td>' +
+         (s.result === 'win' ? '&#9876; WON' : '&#9760; FELL') + '</td><td>' + s.date + '</td></tr>';
+  });
+  return h + '</table>';
+}
+function finalScore(){
+  return Math.max(0, P.gold + P.xp * 2 + (P.level - 1) * 50 - totalTurns * 4);
+}
+
+/* ============================================================
+   THE CAMPAIGN — a funny little story in several poor decisions
+   ============================================================ */
+function fieldScene(t){ drawSky(t); drawGround('field'); drawCalab(640, 292 + Math.sin(t/280)*4, 6.4, {}); }
+function throneScene(t){ drawThroneRoom(); drawCalab(620, 292, 6.4, {}); }
+function dungeonScene(t){ drawSky(t); drawGround('dungeon'); drawCalab(640, 292 + Math.sin(t/280)*4, 6.4, {}); }
+
+async function campaign(){
+  P = newPlayer(); totalTurns = 0;
+  $('titleScreen').classList.remove('on');
+
+  /* ---- THE MOVIE ---- */
+  await introScene();
+  closeBars();
+
+  /* ---- Scene 1: the great hall of the Northern War Table ---- */
+  sceneFn = throneScene;
+  await say('KING SNOW', 'Calab. Scotty the Game Goblin has stolen the GOLDEN D20 — the prize of tomorrow\'s tournament at the Northern War Table. Gone. Hoarded.');
+  await say('CALAB', 'Fear not, Your Majesty! I, Sir Calab, champion of the Northern War Table, shall—');
+  await say('NARRATOR', 'He is the shop\'s pool boy. The King knighted him this morning. With a pool noodle. The shirt is his own choice. It is two sizes too small. It is ALWAYS two sizes too small.');
+  await say('KING SNOW', 'You know every corner of this shop, Calab. Even the pool out back. Especially the pool out back. And you are the only one who showed up.');
+  await say('CALAB', 'Then by the sacred law of NO RUNNING BY THE POOL, I swear it: the D20 shall return! FOR THE NORTHERN WAR TABLE! MARCO!');
+  await say('DISTANT VOICE', '...polo.');
+  await say('NARRATOR', 'He does that every time. Every single time. He is also wearing SPF 50. Indoors.');
+
+  /* ---- Battle 1: slime ---- */
+  sceneFn = fieldScene;
+  await say('NARRATOR', 'On the Royal Road, a menace wobbles. A puddle with ambitions.');
+  var r = await runBattle('slime', 'field');
+  if(r === 'lose') return endGame(false);
+  if(r === 'fled') await say('NARRATOR', 'Calab bravely ran away, then remembered the slime was guarding the road. All of it. Everywhere. He came back.');
+  if(r === 'fled'){ r = await runBattle('slime', 'field'); if(r !== 'win') return endGame(false); }
+  await say('CALAB', 'One monster down! FOR THE NORTHERN WAR TABLE!');
+  await say('NARRATOR', 'He is keeping score on a napkin. The napkin is a receipt. For sunscreen.');
+
+  /* ---- Battle 2: tax goblin ---- */
+  await say('NARRATOR', 'Deeper down the road, paperwork rustles in the bushes... and somewhere behind it all: Scotty. Always Scotty.');
+  r = await runBattle('goblin', 'field');
+  if(r === 'lose') return endGame(false);
+  if(r === 'fled'){ await say('NARRATOR', 'You cannot outrun taxes. The goblin reappears, with interest.'); r = await runBattle('goblin', 'field'); if(r !== 'win') return endGame(false); }
+  await say('CALAB', 'He tried to tax my skimmer! My skimmer is a family heirloom!');
+  await say('NARRATOR', 'He bought the skimmer last Tuesday. The receipt is still in his pocket.');
+
+  /* ---- The Cabana beat: a free heal and a questionable towel ---- */
+  sceneFn = fieldScene;
+  await banner('~ THE SUNNY PALM CABANA ~', 1700);
+  await say('CABANA KEEPER', 'A deck chair, a fresh towel, and our famous Mystery Stew. The mystery is: why is there stew at a pool?');
+  await say('CALAB', 'I shall rest! A knight of the pool must be at full strength to roll destiny!');
+  P.hp = P.maxhp; P.mp = P.maxmp; P.potions = Math.max(P.potions, 2);
+  sfx('potion');
+  await say('NARRATOR', 'Calab naps like a baby. A large, sunburned baby. HP and MP fully restored! He dreams of golden dice, all of them natural twenties, and applies sunscreen in his sleep.');
+
+  /* ---- Battle 3: karen ---- */
+  await say('NARRATOR', 'Outside the cabana, a commotion. Someone is demanding a manager. The cabana has no manager. It never did. Scotty knew that when he hired her.');
+  r = await runBattle('karen', 'field');
+  if(r === 'lose') return endGame(false);
+  if(r === 'fled'){ await say('KAREN', 'OH NO YOU DON\'T. I AM NOT DONE SPEAKING.'); r = await runBattle('karen', 'field'); if(r !== 'win') return endGame(false); }
+  await say('CALAB', 'She was the toughest foe yet. She made me fill out a comment card about my own defeat.');
+
+  /* ---- Battle 4: sir chugs, in the dungeon ---- */
+  sceneFn = dungeonScene;
+  await say('NARRATOR', 'Beneath the hills lies Scotty\'s lair. It smells of shrink wrap and destiny.');
+  r = await runBattle('ogre', 'dungeon');
+  if(r === 'lose') return endGame(false);
+  if(r === 'fled'){ await say('NARRATOR', 'Sir Chugs blocks the corridor. All of the corridor. There is no way around the corridor.'); r = await runBattle('ogre', 'dungeon'); if(r !== 'win') return endGame(false); }
+  await say('CALAB', 'The lair is clear! Only one goblin remains. I can hear him... counting his games... aloud. By edition.');
+
+  /* ---- FINAL BOSS ---- */
+  await say('SCOTTY', 'WHO DARES ENTER THE HOARD?');
+  await say('CALAB', 'It is I! Calab, champion of the Northern War Table!');
+  await say('SCOTTY', 'THE POOL BOY. YES. WORD TRAVELS DOWN THE GAME AISLE.');
+  await say('CALAB', '...I was going to say Brave this time.');
+  await say('SCOTTY', 'RETURN THE D20? NEVER! WITH IT, THE TOURNAMENT DIES — AND EVERY GAME IN SNOWLANDIA GATHERS DUST ON MY SHELVES! MINE! ALL MINE! UNOPENED!');
+  await say('CALAB', 'Games are for PLAYING, Scotty. And that D20 rolls for the Table. FOR THE NORTHERN WAR TABLE!');
+  r = await runBattle('scotty', 'throne');
+  if(r !== 'win') return endGame(false);
+
+  /* ---- Ending ---- */
+  sceneFn = throneScene;
+  await banner('THE GOLDEN D20 IS RECOVERED!', 2000);
+  await say('KING SNOW', 'Calab! The D20 is back! The tournament is SAVED! The crowd rolls initiative as one!');
+  await say('KING SNOW', 'For this great service, I name you... Calab the Brave, Champion of the Northern War Table.');
+  await say('CALAB', 'AT LAST! Did anyone write that down? Can I get it in writing? A plaque? A mug? A slightly bigger shirt?');
+  await say('NARRATOR', 'And so the Northern War Table was saved by its pool boy, a big skimmer net, and a shirt held together by hope and deltoids.');
+  await say('NARRATOR', 'Calab went back to skimming the shop pool. The deep end fears him now. THE END. (Scotty was later banned from the shop. He opened a rival store in a swamp. It flooded. But that is a story for Calab II: The Re-Roll.)');
+  return endGame(true);
+}
+
+/* ============================================================
+   END SCREEN + SCORE ENTRY
+   ============================================================ */
+var pendingResult = null;
+async function endGame(won){
+  setMusicMode('title');
+  sceneFn = function(t){ drawSky(t); drawCastleSilhouette(); if(P) drawCalab(430, 300, 7, {sparkle: won}); };
+  var sc = finalScore();
+  pendingResult = won ? 'win' : 'lose';
+  $('endTitle').textContent = won ? '&#9876; QUEST COMPLETE! &#9876;' : 'THE QUEST ENDS... BADLY';
+  $('endTitle').innerHTML = won ? '&#9876; QUEST COMPLETE! &#9876;' : 'THE QUEST ENDS... BADLY';
+  $('endStats').innerHTML =
+    'LEVEL REACHED: ' + P.level + '<br>' +
+    'GOLD IN POUCH: ' + P.gold + '<br>' +
+    'TURNS TAKEN: ' + totalTurns + '<br>' +
+    'FINAL SCORE: <span style="color:#ffd23f">' + sc + '</span>';
+  $('endTable').innerHTML = '';
+  $('nameRow').style.display = 'block';
+  $('nameInput').value = '';
+  $('endScreen').classList.add('on');
+  $('nameInput').focus();
+}
+$('btnSaveScore').addEventListener('click', function(){
+  var sc = finalScore();
+  var list = saveScore($('nameInput').value || 'CALAB', sc, pendingResult);
+  $('nameRow').style.display = 'none';
+  $('endTable').innerHTML = scoreTableHTML(list);
+  sfx('win');
+});
+$('nameInput').addEventListener('keydown', function(e){
+  if(e.key === 'Enter'){ e.preventDefault(); $('btnSaveScore').click(); }
+  e.stopPropagation();
+});
+$('btnAgain').addEventListener('click', function(){
+  $('endScreen').classList.remove('on');
+  campaign();
+});
+
+/* ============================================================
+   TITLE SCREEN WIRING
+   ============================================================ */
+var titleBtns = [$('btnNew'), $('btnScores')], titleSel = 0;
+function paintTitle(){
+  titleBtns.forEach(function(b, i){ b.classList.toggle('sel', i === titleSel); });
+}
+titleBtns.forEach(function(b, i){
+  b.addEventListener('mouseenter', function(){ titleSel = i; paintTitle(); });
+  b.addEventListener('click', function(){ sfx('confirm'); titleAction(i); });
+});
+function titleAction(i){
+  if(i === 0){ campaign(); }
+  else{
+    $('scoreTable').innerHTML = scoreTableHTML(loadScores());
+    $('titleScreen').classList.remove('on');
+    $('scoreScreen').classList.add('on');
+  }
+}
+$('btnScoresBack').addEventListener('click', function(){
+  sfx('select');
+  $('scoreScreen').classList.remove('on');
+  $('titleScreen').classList.add('on');
+});
+document.addEventListener('keydown', function(e){
+  if(!$('titleScreen').classList.contains('on')) return;
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    titleSel = (titleSel + (e.key === 'ArrowDown' ? 1 : -1) + 2) % 2;
+    sfx('select'); paintTitle();
+  }
+  if(e.key === 'Enter'){ sfx('confirm'); titleAction(titleSel); }
+});
+
+/* title backdrop: castle at night, Calab posing heroically */
+sceneFn = function(t){
+  drawSky(t); drawCastleSilhouette();
+  drawCalab(430, 296 + Math.sin(t/300)*3, 7.2, { sparkle: true });
+};
+paintTitle();
+$('titleScreen').classList.add('on');
+</script>
+</body>
+</html>

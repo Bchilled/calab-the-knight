@@ -59,12 +59,14 @@
   }
   /* ---------- dialogue / narration box ---------- */
   #dlg{
-    position:absolute; left:3%; right:3%; bottom:3.5%; z-index:8;
+    position:absolute; left:3%; right:3%; bottom:3.5%; z-index:10;
     background:rgba(8,12,38,.94); border:3px solid #e9e6d8; border-radius:8px;
     padding:14px 16px 18px; min-height:96px; display:none;
     box-shadow:0 4px 0 rgba(0,0,0,.5);
     cursor:pointer;
   }
+  /* during battle the dialogue rides ABOVE the party strip */
+  #stage.battling #dlg{ bottom:112px; }
   #dlgName{ color:var(--gold); font-size:12px; margin-bottom:10px; }
   #dlgText{ font-size:13px; line-height:1.9; color:#fff; white-space:pre-wrap; }
   #dlgNext{
@@ -74,9 +76,13 @@
   @keyframes bob{ from{ transform:translateY(0);} to{ transform:translateY(4px);} }
   /* ---------- battle menu ---------- */
   #menu{
-    position:absolute; left:3%; bottom:3.5%; z-index:9; display:none;
+    position:absolute; left:3%; bottom:112px; z-index:11; display:none;
     background:rgba(8,12,38,.95); border:3px solid #e9e6d8; border-radius:8px;
-    padding:10px; width:300px;
+    padding:10px; width:320px;
+  }
+  .menuTitle{
+    color:var(--gold); font-size:11px; line-height:1.8;
+    padding:4px 10px 10px; border-bottom:2px solid #2b3a67; margin-bottom:6px;
   }
   .mbtn{
     display:block; width:100%; text-align:left; background:transparent; border:0;
@@ -89,17 +95,25 @@
   .mbtn.sel, .mbtn:hover{ background:#22336b; }
   .mbtn.sel .cur, .mbtn:hover .cur{ visibility:visible; }
   .mbtn:disabled{ color:#5a6486; cursor:default; background:transparent; }
-  /* ---------- HUD (HP / MP) ---------- */
+  /* ---------- party HUD strip (FF-style, along the bottom) ---------- */
   #hud{
-    position:absolute; right:3%; bottom:3.5%; z-index:9; display:none;
-    background:rgba(8,12,38,.95); border:3px solid #e9e6d8; border-radius:8px;
-    padding:12px 14px; width:300px; font-size:11px; line-height:2;
+    position:absolute; left:0; right:0; bottom:0; z-index:9; display:none;
+    background:rgba(8,12,38,.96); border-top:3px solid #e9e6d8;
+    padding:8px 12px 10px;
   }
-  #hud .nm{ color:var(--gold); font-size:12px; }
-  .barWrap{ background:#232946; height:12px; border:2px solid #0a0a18; margin:2px 0 8px; }
+  #hudParty{ display:flex; gap:16px; }
+  .hpanel{ flex:1; min-width:0; font-size:10px; line-height:1.8; padding:2px 6px; border-radius:5px; }
+  .hpanel .nm{ color:var(--gold); font-size:11px; white-space:nowrap; overflow:hidden; }
+  .hpanel .nm .lv{ color:#fff; font-size:9px; }
+  .hpanel.active{ outline:2px solid var(--gold); outline-offset:2px; background:rgba(255,210,63,.07); }
+  .hpanel.ko{ opacity:.55; }
+  .hpanel.ko .nm{ color:#e5484d; }
+  .barWrap{ background:#232946; height:9px; border:2px solid #0a0a18; margin:1px 0 4px; }
   .barFill{ height:100%; transition:width .35s ease; }
-  #hpFill{ background:linear-gradient(90deg,#57cc5e,#2e9e44); }
-  #mpFill{ background:linear-gradient(90deg,#5aa2ff,#2b5fc7); }
+  .barFill.hp{ background:linear-gradient(90deg,#57cc5e,#2e9e44); }
+  .barFill.hp.low{ background:#e5484d; }
+  .barFill.mp{ background:linear-gradient(90deg,#5aa2ff,#2b5fc7); }
+  #hudRes{ font-size:9px; color:var(--gold); text-align:right; margin-top:5px; }
   /* ---------- title / scores / end overlays ---------- */
   .screen{
     position:absolute; inset:0; z-index:20; display:none;
@@ -134,7 +148,7 @@
   #banner{
     position:absolute; top:13%; left:0; width:100%; z-index:15; text-align:center;
     font-size:clamp(14px,3vw,24px); color:var(--gold); display:none;
-    text-shadow:2px 2px 0 #000; line-height:1.7; padding:0 20px;
+    text-shadow:2px 2px 0 #000; line-height:1.7; padding:0 20px; white-space:pre-line;
   }
   #toast{
     position:absolute; top:2.5%; right:2.5%; z-index:30; font-size:9px; color:#8d97c4;
@@ -145,16 +159,22 @@
     body{ padding:4px; }
     #stage{ border-width:2px; }
     #dlg{ left:2%; right:2%; bottom:2%; padding:10px 12px 16px; min-height:74px; }
+    #stage.battling #dlg{ bottom:132px; }
     #dlgName{ font-size:10px; margin-bottom:7px; }
     #dlgText{ font-size:11px; line-height:1.8; }
     #dlgNext{ right:10px; bottom:6px; }
-    /* battle menu goes full-width along the bottom... */
-    #menu{ left:2%; right:2%; width:auto; bottom:2%; padding:8px; }
-    .mbtn{ font-size:12px; }
-    /* ...and the HUD moves to the top-right so they never collide */
-    #hud{ top:2%; right:2%; bottom:auto; width:164px; padding:8px 10px; font-size:9px; line-height:1.8; }
-    #hud .nm{ font-size:10px; }
-    .barWrap{ height:10px; margin:1px 0 5px; }
+    /* battle menu floats above the party strip, left side */
+    #menu{ left:2%; width:262px; bottom:132px; padding:7px; }
+    .menuTitle{ font-size:9px; padding:3px 7px 7px; }
+    .mbtn{ font-size:11px; min-height:40px; padding:9px 8px; }
+    /* party strip stays a strip — compact panels, no overlap with sprites */
+    #hud{ padding:5px 7px 7px; }
+    #hudParty{ gap:7px; }
+    .hpanel{ font-size:8px; line-height:1.7; padding:1px 3px; }
+    .hpanel .nm{ font-size:9px; }
+    .hpanel .nm .lv{ font-size:7px; }
+    .barWrap{ height:7px; margin:1px 0 3px; }
+    #hudRes{ font-size:7px; margin-top:3px; }
     .bigbtn{ min-width:0; width:88%; font-size:13px; padding:14px 18px; }
     #titleScreen h1{ font-size:24px; }
     #titleScreen .sub{ font-size:9px; margin-bottom:22px; }
@@ -184,12 +204,8 @@
     <div id="dlg"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgNext">&#9660;</div></div>
     <div id="menu"></div>
     <div id="hud">
-      <div class="nm">CALAB&nbsp;&nbsp;<span id="hudLv" style="color:#fff"></span></div>
-      <div>HP <span id="hudHpTxt"></span></div>
-      <div class="barWrap"><div class="barFill" id="hpFill"></div></div>
-      <div>MP <span id="hudMpTxt"></span></div>
-      <div class="barWrap"><div class="barFill" id="mpFill"></div></div>
-      <div style="color:#ffd23f">GOLD <span id="hudGold"></span> &nbsp; POTIONS <span id="hudPot"></span></div>
+      <div id="hudParty"></div>
+      <div id="hudRes"></div>
     </div>
 
     <div class="screen" id="titleScreen">
@@ -225,7 +241,9 @@
 <script>
 "use strict";
 /* ============================================================
-   CALAB THE KNIGHT — a funny little FF4-style JRPG
+   CALAB THE KNIGHT — v2: THE PARTY UPDATE
+   A funny little FF-style JRPG. Now with an actual party,
+   actual pacing, and fights that POP UP like they mean it.
    One file. Canvas pixel art. No images were harmed (or used).
    ============================================================ */
 var cv = document.getElementById('game');
@@ -304,7 +322,10 @@ function sfx(name){
   if(name==='defend'){ beep(220,0.08,'square',0.06); beep(1180,0.16,'sine',0.05,900,0.03); noiseHit(0.05,0.05,2400,0,2); }
   if(name==='telegraph'){ beep(98,0.22,'triangle',0.13,82); beep(98,0.22,'triangle',0.13,82,0.26); beep(65,0.4,'sawtooth',0.08,49,0.52); }
   if(name==='sparkle'){ noiseHit(0.2,0.05,3000,0,1.5); beep(1200,0.09,'sine',0.07,1800); tone(1600,0.12,'sine',0.07,2200,0.07); tone(2093,0.16,'sine',0.06,2600,0.14); }
+  if(name==='heal'){ beep(660,0.12,'sine',0.07,990); tone(880,0.14,'sine',0.06,1320,0.09); tone(1320,0.2,'sine',0.06,1760,0.18); }
   if(name==='potion'){ beep(500,0.1,'sine',0.07,750); tone(340,0.12,'sine',0.06,520,0.1); tone(750,0.16,'sine',0.07,1050,0.2); }
+  if(name==='encounter'){ noiseHit(0.5,0.14,2400,0,0.5); tone(1200,0.45,'sawtooth',0.07,90,0); beep(70,0.4,'triangle',0.13,45,0.08); }
+  if(name==='join'){ [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){beep(f,0.14,'square',0.06);}, i*90); }); }
   if(name==='run'){ noiseHit(0.25,0.05,600,0,0.6); beep(400,0.2,'square',0.05,900); }
   if(name==='win'){ [523,659,784,1046,784,1046,1318].forEach(function(f,i){ setTimeout(function(){beep(f,0.18,'square',0.06);}, i*110); }); }
   if(name==='lose'){ [400,350,300,200,150].forEach(function(f,i){ setTimeout(function(){beep(f,0.22,'triangle',0.08);}, i*160); }); }
@@ -607,7 +628,96 @@ function drawScotty(x, y, s){
   p(11,0,1,1,'#ffffff');                           // a die for a jewel, showing a 1. tragic.
 }
 
-var SPRITES = { calab: drawCalab, slime: drawSlime, goblin: drawGoblin, karen: drawKaren, ogre: drawOgre, scotty: drawScotty };
+/* ---- DOTTY: the Northern War Table's dice-witch and first-aid
+   auntie. Heals people who lose at games too hard. Her medicine
+   is a d20, a bandage, and total confidence. ---- */
+function drawDotty(x, y, s, opts){
+  opts = opts || {};
+  y += opts.bob || 0;
+  var p = makeDrawer(x, y, s);
+  var SKIN = '#f2c094', SHADE = '#e0a878';
+  /* robe skirt + shoes */
+  p(4,18,3,3,'#463a6b'); p(11,18,3,3,'#463a6b');
+  p(3,21,4,1,'#3b2f2f'); p(11,21,4,1,'#3b2f2f');
+  /* the robe of patching */
+  p(3,10,12,8,'#5b4a8a'); p(3,17,12,1,'#463a6b');
+  p(3,10,2,8,'#6d5aa8');
+  /* apron of triage, with the cross of "sit down, you're fine" */
+  p(6,11,7,6,'#f4f1de'); p(6,11,7,1,'#d9d4bd');
+  p(9,12,1,3,'#c1272d'); p(8,13,3,1,'#c1272d');
+  /* neckerchief of authority */
+  p(5,9,8,1,'#c1272d'); p(8,10,2,1,'#a01e24');
+  /* front arm: holding the first-aid kit like a shield */
+  p(1,11,3,4,'#5b4a8a'); p(0,14,2,2,SKIN);
+  p(-4,14,6,5,'#f4f1de'); p(-4,14,6,1,'#c9c4ae');       // the kit
+  p(-3,13,4,1,'#8a5a2b');                               // kit handle
+  p(-2,15,2,3,'#c1272d'); p(-3,16,4,1,'#c1272d');       // kit cross
+  /* back arm: raised, brandishing the MEDICINAL D20 */
+  p(14,10,3,4,'#5b4a8a'); p(15,8,2,2,SKIN);
+  var dy = opts.cast ? 1 : 4;
+  p(14,dy,5,5,'#ffd23f'); p(15,dy+1,3,3,'#ffdf6b'); p(16,dy+2,1,1,'#7a2d0e');
+  if(opts.cast){ p(13,dy-1,1,1,'#fff6a5'); p(19,dy,1,1,'#ffffff'); p(16,dy-2,1,1,'#fff6a5'); }
+  /* head: grey bun, enormous glasses, zero patience */
+  p(4,3,10,6,SKIN); p(4,8,10,1,SHADE);
+  p(7,7,4,1,'#a35b2a');                                 // mouth: a flat, healing line
+  p(3,0,11,3,'#d8d8d8'); p(3,3,2,3,'#d8d8d8'); p(12,3,2,3,'#c4c4c4');  // grey hair
+  p(13,-2,4,3,'#d8d8d8'); p(14,-1,2,1,'#ffd23f');       // the bun + its heroic hairpin
+  p(3,4,5,4,'#e9e6d8'); p(10,4,5,4,'#e9e6d8'); p(8,5,2,1,'#e9e6d8');  // GLASSES (huge)
+  p(4,5,3,2,'#14141f'); p(11,5,3,2,'#14141f');          // eyes of judgement
+  p(4,5,1,1,'#ffffff'); p(11,5,1,1,'#ffffff');
+}
+
+/* ---- BRUNO: the Table's biggest regular. Miniature painter,
+   grognard, and proud owner of the Display Sword (tag still on).
+   He has been waiting YEARS for an excuse to take it down. ---- */
+function drawBruno(x, y, s, opts){
+  opts = opts || {};
+  y += opts.bob || 0;
+  var p = makeDrawer(x, y, s);
+  var SKIN = '#e8b184', SHADE = '#cf945f';
+
+  /* THE DISPLAY SWORD — drawn first, behind the big man.
+     A foam-and-glory blade the size of a fence post. */
+  if(opts.swing){
+    p(-19,10,28,3,'#c0c8d8'); p(-19,10,28,1,'#dfe6f2'); p(-22,10,3,3,'#c0c8d8'); // levelled blade
+    p(9,9,3,5,'#8a5a2b');                                                        // guard
+  } else {
+    p(12,-8,3,14,'#c0c8d8'); p(12,-8,3,2,'#dfe6f2');                            // blade, skyward
+    p(10,5,8,2,'#8a5a2b');                                                       // crossguard
+    p(16,7,3,3,'#e9e6d8'); p(17,8,1,1,'#c1272d');                                // the tag: NOT FOR SALE
+  }
+  p(12,6,3,3,'#3b2f2f'); p(12,9,3,1,'#ffd23f');                                  // grip + pommel
+
+  /* legs: cargo shorts and boots of standing around */
+  p(3,17,5,4,'#5d4a2f'); p(10,17,5,4,'#5d4a2f');
+  p(4,20,3,2,SKIN); p(11,20,3,2,SKIN);
+  p(3,22,5,1,'#3b2f2f'); p(10,22,5,1,'#3b2f2f');
+  /* torso: the shop tee, stretched over a front-row physique */
+  p(2,10,14,7,'#3f7a3a'); p(2,16,14,1,'#356b32'); p(2,10,14,1,'#4c8a46');
+  p(4,12,2,2,'#e63946'); p(12,13,2,1,'#5aa2ff'); p(7,11,1,1,'#ffd23f');        // paint stains of honour
+  p(5,14,8,1,'#f4f1de');                                                       // faded logo stripe
+  /* back arm */
+  p(15,10,3,4,SKIN); p(15,13,3,1,SHADE); p(15,14,3,2,SKIN);
+  /* front arm: a forearm like a baguette, arriving at the grip */
+  p(-1,10,4,3,SKIN); p(-1,12,4,1,SHADE);
+  p(0,9,3,2,SKIN);
+  /* the sword hand: fist wrapped on the grip, over the pommel */
+  p(11,6,4,1,SKIN); p(11,9,4,1,SHADE); p(14,7,1,2,SKIN);
+  /* head: bald, bearded, headbanded for war */
+  p(4,1,10,7,SKIN); p(5,1,3,1,'#ffd9ae');
+  p(3,4,1,3,SKIN); p(14,4,1,3,SKIN);
+  p(3,0,12,2,'#c1272d'); p(14,0,2,3,'#a01e24');                                // headband + knot
+  p(5,3,2,2,'#14141f'); p(11,3,2,2,'#14141f');                                 // eyes, merry and dangerous
+  p(4,2,4,1,'#6b4a2b'); p(10,2,4,1,'#6b4a2b');                                 // brows
+  p(4,6,10,4,'#6b4a2b'); p(4,9,10,1,'#5d3f24');                                // THE BEARD
+  p(7,7,4,1,'#3b2f2f');                                                        // grin, lost in beard
+  if(opts.sparkle){ p(2,-2,1,1,'#fff6a5'); p(16,0,1,1,'#ffffff'); }
+}
+
+var SPRITES = { calab: drawCalab, dotty: drawDotty, bruno: drawBruno,
+                slime: drawSlime, goblin: drawGoblin, karen: drawKaren, ogre: drawOgre, scotty: drawScotty };
+/* sprite grid widths (for centring bars/floaters) */
+var GRIDW = { calab:34, dotty:23, bruno:20, slime:16, goblin:18, karen:17, ogre:19, scotty:27 };
 
 /* ============================================================
    BACKGROUND SCENES (all canvas, all rectangles, all glory)
@@ -687,15 +797,22 @@ function drawThroneRoom(){
   ctx.fillRect(582,318,12,6); ctx.fillRect(578,324,20,12); ctx.fillRect(582,336,12,6);
   drawGround('throne');
 }
+function drawSignpost(){
+  ctx.fillStyle = '#5d3a1a'; ctx.fillRect(96,330,10,104);
+  ctx.fillStyle = '#7a4a21'; ctx.fillRect(66,336,86,22); ctx.fillRect(80,366,86,22);
+  ctx.fillStyle = '#f4f1de'; ctx.fillRect(74,343,58,3); ctx.fillRect(88,373,58,3);
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(140,341,8,8);   // a tiny painted D20, pointing the way
+}
 
 /* ============================================================
-   GAME STATE
+   GAME STATE — a party now, not a lone pool boy.
+   G holds the shared quest state; party[] holds the heroes.
    ============================================================ */
-var P = null;         // player
+var G = null;         // { level, xp, xpNext, gold, potions, feathers, totalXp }
+var party = [];       // hero instances (see HEROES_DEF below)
 var totalTurns = 0;
-function newPlayer(){
-  return { level:1, xp:0, xpNext:30, hp:42, maxhp:42, mp:12, maxmp:12,
-           atk:9, gold:0, potions:3 };
+function newGameState(){
+  return { level:1, xp:0, xpNext:30, gold:60, potions:3, feathers:1, totalXp:0 };
 }
 
 /* ============================================================
@@ -756,6 +873,53 @@ function banner(text, ms){
 }
 
 /* ============================================================
+   ENCOUNTER FX — fights POP UP now: a flash, a swirl of gold
+   and black, the screen shattering into the battle. No more
+   "oh, we're fighting, apparently."
+   ============================================================ */
+var fxT = -1, fxResolve = null;
+function encounterFX(){
+  return new Promise(function(res){
+    fxT = 0; fxResolve = res;
+    sfx('encounter');
+  });
+}
+function drawFX(t){
+  // phase 1: the flash
+  if(t < 6){
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.9 - t * 0.13) + ')';
+    ctx.fillRect(0,0,W,H);
+    return;
+  }
+  // phase 2: the swirl — squares spiralling into the centre
+  var cx = W/2, cy = H/2;
+  ctx.fillStyle = 'rgba(3,4,12,0.35)'; ctx.fillRect(0,0,W,H);
+  for(var i=0;i<14;i++){
+    var ang = i * 0.85 + t * 0.22;
+    var rad = Math.max(6, 330 - t * 13 - i * 16);
+    var sz = 10 + (330 - rad) * 0.06;
+    ctx.save();
+    ctx.translate(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad * 0.62);
+    ctx.rotate(ang + t * 0.1);
+    ctx.fillStyle = i % 2 ? '#ffd23f' : '#0b1026';
+    ctx.fillRect(-sz/2, -sz/2, sz, sz);
+    ctx.restore();
+  }
+  // phase 3: shatter lines from the centre
+  if(t > 16){
+    ctx.strokeStyle = 'rgba(255,255,255,' + clamp(1 - (t-16)/12, 0, 1) + ')';
+    ctx.lineWidth = 3;
+    for(var k=0;k<8;k++){
+      var a = k * Math.PI / 4 + 0.4;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * (t-16) * 26, cy + Math.sin(a) * (t-16) * 26);
+      ctx.stroke();
+    }
+  }
+}
+
+/* ============================================================
    RENDER LOOP — one loop, scene functions swap underneath.
    ============================================================ */
 var sceneFn = null, shake = 0, flashRed = 0;
@@ -783,6 +947,12 @@ function frame(t){
   ctx.globalAlpha = 1;
   ctx.restore();
   if(flashRed > 0){ ctx.fillStyle = 'rgba(255,40,40,' + flashRed + ')'; ctx.fillRect(0,0,W,H); flashRed -= 0.06; }
+  // encounter transition sits on top of everything
+  if(fxT >= 0){
+    drawFX(fxT);
+    fxT++;
+    if(fxT > 30){ fxT = -1; if(fxResolve){ var r = fxResolve; fxResolve = null; r(); } }
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -902,29 +1072,51 @@ $('stage').addEventListener('gesturestart', function(e){ e.preventDefault(); });
 $('stage').addEventListener('dblclick', function(e){ e.preventDefault(); });
 
 /* ============================================================
-   HUD + MENU
+   HUD — the party strip along the bottom, FF-style: one panel
+   per hero, active hero outlined in gold. It lives BELOW the
+   battlefield, so it can never sit on top of a sprite again.
    ============================================================ */
 function showHUD(on){
   $('hud').style.display = on ? 'block' : 'none';
   if(on) refreshHUD();
 }
 function refreshHUD(){
-  if(!P) return;
-  $('hudLv').textContent = 'Lv ' + P.level;
-  $('hudHpTxt').textContent = P.hp + '/' + P.maxhp;
-  $('hudMpTxt').textContent = P.mp + '/' + P.maxmp;
-  $('hpFill').style.width = clamp(P.hp/P.maxhp*100,0,100) + '%';
-  $('hpFill').style.background = P.hp/P.maxhp < 0.28 ? '#e5484d' : '';
-  $('mpFill').style.width = clamp(P.mp/P.maxmp*100,0,100) + '%';
-  $('hudGold').textContent = P.gold;
-  $('hudPot').textContent = P.potions;
+  if(!G) return;
+  var wrap = $('hudParty'); wrap.innerHTML = '';
+  party.forEach(function(h, i){
+    var d = document.createElement('div');
+    d.className = 'hpanel' + (h.ko ? ' ko' : '') + (B && B.activeIdx === i ? ' active' : '');
+    if(h.ko){
+      d.innerHTML = '<div class="nm">' + h.name + ' <span class="lv">Lv ' + G.level + '</span></div>' +
+        '<div style="color:#e5484d">KO\'D — needs a feather!</div>' +
+        '<div class="barWrap"><div class="barFill hp low" style="width:0%"></div></div>' +
+        '<div>MP ' + h.mp + '/' + h.maxmp + '</div>' +
+        '<div class="barWrap"><div class="barFill mp" style="width:' + clamp(h.mp/h.maxmp*100,0,100) + '%"></div></div>';
+    } else {
+      d.innerHTML = '<div class="nm">' + h.name + ' <span class="lv">Lv ' + G.level + '</span></div>' +
+        '<div>HP ' + h.hp + '/' + h.maxhp + '</div>' +
+        '<div class="barWrap"><div class="barFill hp' + (h.hp/h.maxhp < 0.28 ? ' low' : '') + '" style="width:' + clamp(h.hp/h.maxhp*100,0,100) + '%"></div></div>' +
+        '<div>MP ' + h.mp + '/' + h.maxmp + '</div>' +
+        '<div class="barWrap"><div class="barFill mp" style="width:' + clamp(h.mp/h.maxmp*100,0,100) + '%"></div></div>';
+    }
+    wrap.appendChild(d);
+  });
+  $('hudRes').textContent = 'GOLD ' + G.gold + 'g    POTIONS ' + G.potions + '    FEATHERS ' + G.feathers;
 }
 
+/* ============================================================
+   MENU — buttons, keyboard, touch. Optional gold title line.
+   ============================================================ */
 var menuResolve = null, menuSel = 0, menuBtns = [];
-function openMenu(items){
+function openMenu(items, title){
   return new Promise(function(resolve){
     menuResolve = resolve; menuSel = 0;
     var m = $('menu'); m.innerHTML = ''; menuBtns = [];
+    if(title){
+      var t = document.createElement('div');
+      t.className = 'menuTitle'; t.textContent = title;
+      m.appendChild(t);
+    }
     items.forEach(function(it, idx){
       var b = document.createElement('button');
       b.className = 'mbtn' + (idx === 0 ? ' sel' : '');
@@ -934,6 +1126,9 @@ function openMenu(items){
       b.addEventListener('mouseenter', function(){ if(!it.disabled){ menuSel = idx; paintMenu(); } });
       m.appendChild(b); menuBtns.push(b);
     });
+    // start on the first enabled item
+    for(var k=0;k<menuBtns.length;k++){ if(!menuBtns[k].disabled){ menuSel = k; break; } }
+    paintMenu();
     m.style.display = 'block';
   });
 }
@@ -942,7 +1137,6 @@ function paintMenu(){
 }
 function pickMenu(idx){
   $('menu').style.display = 'none';
-  document.removeEventListener('keydown', menuKeys, true);
   if(menuResolve){ var r = menuResolve; menuResolve = null; r(idx); }
 }
 function menuKeys(e){
@@ -964,215 +1158,433 @@ document.addEventListener('keydown', function(e){
 });
 
 /* ============================================================
-   MONSTERS
+   THE PARTY — three regulars of the Northern War Table.
+   ============================================================ */
+var HEROES_DEF = {
+  calab: { name:'CALAB', sprite:'calab', scale:5.2, hp:46, mp:14, atk:10, growHp:9, growMp:3, growAtk:3,
+    special:{ name:'Dazzling Skim', mp:8, type:'damage', mult:1.9,
+      line:'The Dazzling Skim! He skims the monster like a leaf in the deep end. His hair sparkles so hard the monster needs a moment.' } },
+  dotty: { name:'DOTTY', sprite:'dotty', scale:5.2, hp:34, mp:22, atk:7, growHp:7, growMp:5, growAtk:2,
+    special:{ name:'Patch-Up Roll', mp:6, type:'heal', power:40,
+      line:'Dotty rolls the bandage die. Natural twenty. The wound closes out of respect.' } },
+  bruno: { name:'BRUNO', sprite:'bruno', scale:5.2, hp:60, mp:10, atk:12, growHp:11, growMp:2, growAtk:4,
+    special:{ name:'Crit Fishing', mp:7, type:'gamble', mult:2.6, whiff:0.35,
+      line:'Bruno winds up the Display Sword like a man rolling for damage...' } }
+};
+function makeHero(key){
+  var d = HEROES_DEF[key];
+  var h = { key:key, name:d.name, sprite:d.sprite, scale:d.scale,
+            maxhp:d.hp, maxmp:d.mp, atk:d.atk, hp:d.hp, mp:d.mp,
+            ko:false, defending:false, lunge:0, lungeCur:0, swingT:0, sparkle:0, castT:0 };
+  applyLevel(h);
+  h.hp = h.maxhp; h.mp = h.maxmp;
+  return h;
+}
+function applyLevel(h){
+  var d = HEROES_DEF[h.key], L = (G ? G.level : 1) - 1;
+  h.maxhp = d.hp + d.growHp * L;
+  h.maxmp = d.mp + d.growMp * L;
+  h.atk = d.atk + d.growAtk * L;
+  if(h.hp > h.maxhp) h.hp = h.maxhp;
+  if(h.mp > h.maxmp) h.mp = h.maxmp;
+}
+
+/* ============================================================
+   MONSTERS — same personalities, retuned for a party of three.
    ============================================================ */
 var MONSTERS = {
-  slime: { name:'PUDDLE SLIME', sprite:'slime', scale:7, hp:30, atk:6, xp:18, gold:12,
-    intro:'A PUDDLE SLIME wobbles forth — one of Scotty\'s puddle pets! It is mostly water and opinions.',
+  slime: { name:'PUDDLE SLIME', sprite:'slime', scale:5.6, hp:34, atk:7, xp:18, gold:12,
     lines:['The slime files a formal complaint about being hit.','The slime wobbles in a threatening puddle pattern.','The slime whispers: "moist."','The slime used to live under the Northern War Table. It never paid rent.'],
     special:{ name:'MOIST EMBRACE', mult:1.5, line:'The slime opens its... everything. It is coming in for a HUG.' },
     win:'The slime evaporates into a fine, smug mist. The road smells of chlorine and victory.' },
-  goblin: { name:'TAX GOBLIN', sprite:'goblin', scale:6.4, hp:46, atk:8, xp:26, gold:35,
-    intro:'A TAX GOBLIN blocks the road — Scotty\'s own accountant! He has already invoiced you for this battle.',
+  goblin: { name:'TAX GOBLIN', sprite:'goblin', scale:5.8, hp:55, atk:9, xp:26, gold:35,
     lines:['The goblin deducts 4 HP as a "processing fee."','The goblin asks if your skimmer is tax-deductible.','The goblin stamps your forehead: OVERDUE.','The goblin whispers: "Scotty sends his regards. And a late fee."'],
     special:{ name:'AUDIT STORM', mult:1.6, line:'The goblin cracks his knuckles. "Random audit." Oh no.' },
     win:'The goblin dies as he lived: itemised. His last words are a form number.' },
-  karen: { name:'FERAL KAREN', sprite:'karen', scale:6.2, hp:72, atk:10, xp:40, gold:48,
-    intro:'A FERAL KAREN appears! Scotty hired her. He paid in exposure. She demands the manager of this battle.',
+  karen: { name:'FERAL KAREN', sprite:'karen', scale:5.8, hp:120, atk:11, xp:45, gold:55,
     lines:['Karen films you vertically. Devastating.','Karen says she knows the King personally. She does not.','Karen leaves a one-star review of your face.','Karen says the Northern War Table\'s chairs are "a disgrace."'],
     special:{ name:'ONE-STAR REVIEW', mult:1.6, line:'Karen is already typing. It is about you. It is ALL about you.' },
     win:'Karen storms off to find the manager of the afterlife.' },
-  ogre: { name:'SIR CHUGS', sprite:'ogre', scale:6.8, hp:92, atk:12, xp:55, gold:60,
-    intro:'SIR CHUGS lumbers in — Scotty\'s bouncer! He has eaten three lunches and shows no remorse.',
+  ogre: { name:'SIR CHUGS', sprite:'ogre', scale:6.0, hp:130, atk:13, xp:55, gold:60,
     lines:['Sir Chugs burps in your general direction.','Sir Chugs sits down. The ground files a complaint.','Sir Chugs asks if you are going to finish that. You are not food. Probably.','Sir Chugs once ate a chair at the Northern War Table. A good chair. A load-bearing chair.'],
     special:{ name:'BELLY FLOP OF AGES', mult:1.7, line:'Sir Chugs rises to his full height. The sun is blotted out.' },
     win:'Sir Chugs falls asleep mid-fall. A champion to the end.' },
-  scotty: { name:'SCOTTY THE GAME GOBLIN', sprite:'scotty', scale:6.6, hp:145, atk:14, xp:150, gold:250,
-    intro:'SCOTTY THE GAME GOBLIN descends from his hoard! The Golden D20 gleams in his grubby hand!',
+  scotty: { name:'SCOTTY THE GAME GOBLIN', sprite:'scotty', scale:6.2, hp:300, atk:15, xp:160, gold:250,
     lines:['Scotty cackles: "Mint condition! Never played! That is the POINT of games!"','Scotty owns three copies of this battle. He will not open any of them.','Scotty hisses: "The Table\'s dice roll TOO fairly. It makes me sick."','Scotty checks the price guide. Your friendship is worth 40 cents.'],
     special:{ name:'HOARD BOMBARDMENT', mult:1.8, line:'Scotty hurls a mint-condition board game at you. STILL IN SHRINK!' },
     win:'SCOTTY is defeated! The Golden D20 rolls free — a natural 20, obviously.' }
 };
 
 /* ============================================================
-   BATTLE — FF4-style: hero right, monster left, menu bottom.
+   BATTLE LAYOUT — fixed slots, generous spacing, NOTHING
+   overlaps. Heroes: a column on the right, one row each.
+   Foes: staggered slots on the left. Lunges are horizontal
+   only, inside the owner's own row, and always come home.
    ============================================================ */
+var HERO_SLOTS = [ {x:700,y:78}, {x:738,y:198}, {x:700,y:318} ];
+function foeSlots(n){
+  if(n <= 1) return [ {x:205,y:225} ];
+  if(n === 2) return [ {x:118,y:118}, {x:262,y:288} ];
+  return [ {x:78,y:84}, {x:282,y:190}, {x:112,y:302} ];
+}
+function heroCX(i){ return HERO_SLOTS[i].x + 8; }
+function foeCX(f){ return f.slot.x + f.gridW * f.scale / 2; }
+
 var B = null; // battle state
 function battleScene(t){
-  var kind = B ? B.ground : 'field';
-  if(kind === 'throne'){ drawSky(t); drawThroneRoom(); }
-  else { drawSky(t); drawGround(kind); }
-  // monster (left) — idle bob with its own rhythm, recoil when hit
-  if(B && B.mon.hp > 0){
-    if(B.monRecoil) B.monRecoil *= 0.84;
-    if(B.monLungeCur === undefined) B.monLungeCur = 0;
-    B.monLungeCur += ((B.monLunge || 0) - B.monLungeCur) * 0.38;
-    var mx = 190 + B.monLungeCur + (B.monRecoil || 0), my = 300;
-    var bobSpd = 260 + (B.mon.name.length % 5) * 40;
-    if(B.monFlash > 0){ ctx.globalAlpha = 0.35 + 0.3*Math.sin(t/30); }
-    SPRITES[B.mon.sprite](mx, my + Math.sin(t/bobSpd)*4.5, B.mon.scale, {});
-    ctx.globalAlpha = 1;
-    // monster HP bar
-    ctx.fillStyle = '#0a0a18'; ctx.fillRect(150, 262, 220, 16);
-    ctx.fillStyle = '#e5484d'; ctx.fillRect(153, 265, 214 * clamp(B.mon.hp/B.mon.maxhp,0,1), 10);
-    ctx.font = '11px "Press Start 2P", monospace'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#fff'; ctx.fillText(B.mon.name, 260, 250);
+  if(B && B.ground === 'throne'){ drawThroneRoom(); }
+  else { drawSky(t); drawGround(B ? B.ground : 'field'); }
+
+  /* ---- foes (left) ---- */
+  if(B){
+    B.foes.forEach(function(f){
+      if(f.hp <= 0) return;
+      f.lungeCur += (f.lunge - f.lungeCur) * 0.38;
+      if(f.recoil) f.recoil *= 0.84;
+      if(f.flash > 0) f.flash--;
+      var fx = f.slot.x + f.lungeCur + (f.recoil || 0);
+      var bobSpd = 260 + (f.name.length % 5) * 40;
+      if(f.flash > 0) ctx.globalAlpha = 0.35 + 0.3 * Math.sin(t/30);
+      SPRITES[f.sprite](fx, f.slot.y + Math.sin(t/bobSpd) * 4, f.scale, {});
+      ctx.globalAlpha = 1;
+      // name + HP bar, above the foe, inside its own slot
+      var cx = foeCX(f), bw = 124;
+      ctx.font = '11px "Press Start 2P", monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#000'; ctx.fillText(f.name, cx + 2, f.slot.y - 26);
+      ctx.fillStyle = '#fff'; ctx.fillText(f.name, cx, f.slot.y - 28);
+      ctx.fillStyle = '#0a0a18'; ctx.fillRect(cx - bw/2, f.slot.y - 20, bw, 13);
+      ctx.fillStyle = '#e5484d'; ctx.fillRect(cx - bw/2 + 2, f.slot.y - 18, (bw - 4) * clamp(f.hp/f.maxhp, 0, 1), 9);
+    });
   }
-  // Calab (right) — lunges with weight, net SWINGS on contact
-  if(P && P.hp > 0){
-    if(B){
-      if(B.heroCur === undefined) B.heroCur = 0;
-      B.heroCur += ((B.heroLunge || 0) - B.heroCur) * 0.42;
-      if(B.swingT > 0) B.swingT--;
+
+  /* ---- heroes (right column) ---- */
+  party.forEach(function(h, i){
+    var slot = HERO_SLOTS[i]; if(!slot) return;
+    h.lungeCur += (h.lunge - h.lungeCur) * 0.42;
+    if(h.swingT > 0) h.swingT--;
+    if(h.sparkle > 0) h.sparkle--;
+    if(h.castT > 0) h.castT--;
+    var hx = slot.x + h.lungeCur;
+    if(h.ko){
+      ctx.globalAlpha = 0.45;
+      SPRITES[h.sprite](hx, slot.y + 18, h.scale, {});
+      ctx.globalAlpha = 1;
+      ctx.font = '13px "Press Start 2P", monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#e5484d'; ctx.fillText('KO', hx + 8, slot.y + 6);
+      return;
     }
-    var cx = 640 - (B ? B.heroCur : 0);
-    var swinging = B && B.swingT > 0;
-    drawCalab(cx, 292 + Math.sin(t/280)*4, 6.4, { sparkle: B && B.sparkle > 0, swing: swinging });
-    if(swinging){
-      // the swoosh: a fat arc where the net just passed through the air
+    if(h.defending){
       ctx.save();
-      ctx.globalAlpha = 0.28 + 0.1*Math.sin(t/20);
-      ctx.strokeStyle = '#dfe6f2'; ctx.lineWidth = 9; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(cx - 60, 350, 92, Math.PI * 0.95, Math.PI * 1.55); ctx.stroke();
-      ctx.globalAlpha = 0.16;
-      ctx.beginPath(); ctx.arc(cx - 60, 350, 112, Math.PI * 1.0, Math.PI * 1.5); ctx.stroke();
+      ctx.strokeStyle = 'rgba(95,162,255,0.75)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(hx + 8, slot.y + 58, 68, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
-  }
+    var swinging = h.swingT > 0;
+    SPRITES[h.sprite](hx, slot.y + Math.sin(t/280 + i * 1.7) * 3.5, h.scale,
+      { swing: swinging, sparkle: h.sparkle > 0, cast: h.castT > 0 });
+    if(swinging && h.key === 'calab'){
+      ctx.save();
+      ctx.globalAlpha = 0.25 + 0.1 * Math.sin(t/20);
+      ctx.strokeStyle = '#dfe6f2'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(hx - 52, slot.y + 58, 88, Math.PI * 0.95, Math.PI * 1.55); ctx.stroke();
+      ctx.restore();
+    }
+    // active-hero marker
+    if(B && B.activeIdx === i){
+      ctx.font = '18px "Press Start 2P", monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffd23f';
+      ctx.fillText('\u25BC', hx + 8, slot.y - 14 + Math.sin(t/160) * 4);
+    }
+  });
 }
 
+/* ============================================================
+   BATTLE ENGINE — party-based, FF-style. Every living hero
+   takes a menu turn; then every living foe takes a swing.
+   ============================================================ */
 function damageRoll(base, spread){
   return Math.max(1, Math.round(base + rnd(-spread, spread)));
 }
+function aliveFoes(){ return B.foes.filter(function(f){ return f.hp > 0; }); }
+function aliveHeroes(){ return party.filter(function(h){ return !h.ko; }); }
 
-async function runBattle(key, ground){
-  var def = MONSTERS[key];
-  var mon = { name:def.name, sprite:def.sprite, scale:def.scale, hp:def.hp, maxhp:def.hp, atk:def.atk };
-  B = { mon:mon, ground:ground || 'field', heroLunge:0, heroCur:0, monLunge:0, monLungeCur:0,
-        monFlash:0, monRecoil:0, sparkle:0, swingT:0 };
-  sceneFn = battleScene;
-  setMusicMode('battle');
-  showHUD(true);
-  await banner(def.intro, 2100);
-  var fled = false, defending = false, turnNo = 0;
+async function pickFoe(){
+  var foes = aliveFoes();
+  if(foes.length === 1) return foes[0];
+  var items = foes.map(function(f){ return { label: f.name + '  (' + f.hp + '/' + f.maxhp + ' HP)' }; });
+  var c = await openMenu(items, 'CHOOSE A TARGET');
+  return foes[c];
+}
+async function pickAllyFrom(list, title){
+  if(list.length === 1) return list[0];
+  var items = list.map(function(h){ return { label: h.name + '  (' + h.hp + '/' + h.maxhp + ' HP)' }; });
+  var c = await openMenu(items, title);
+  return list[c];
+}
 
-  while(P.hp > 0 && mon.hp > 0){
+async function strikeFoe(hero, idx, foe, mult, sfxName){
+  var crit = Math.random() < 0.15;
+  var dmg = damageRoll(hero.atk * mult, 3);
+  if(crit) dmg = Math.round(dmg * 1.8);
+  hero.lunge = -250; sfx('swing');
+  await sleep(180);
+  hero.swingT = 12;
+  sfx(sfxName || (crit ? 'crit' : 'hit'));
+  foe.hp -= dmg; foe.flash = 20; foe.recoil = 26;
+  if(crit) shake = 8;
+  addFloater(foeCX(foe), foe.slot.y + 30, dmg + (crit ? '!' : ''), crit ? '#ffd23f' : '#ffffff');
+  addSparks(foeCX(foe), foe.slot.y + 70, hero.key === 'calab' ? '#fff6a5' : '#dfe6f2', crit ? 16 : 10);
+  await sleep(300);
+  hero.lunge = 0;
+  await sleep(140);
+  if(foe.hp <= 0){
+    foe.hp = 0;
+    addFloater(foeCX(foe), foe.slot.y + 60, 'DOWN!', '#ffd23f');
+    addSparks(foeCX(foe), foe.slot.y + 70, '#ffd23f', 18);
+    sfx('crit');
+    await sleep(320);
+  }
+  refreshHUD();
+}
+
+async function heroSpecial(hero, idx){
+  var sp = HEROES_DEF[hero.key].special;
+  hero.mp -= sp.mp;
+  if(sp.type === 'heal'){
+    var ally = await pickAllyFrom(aliveHeroes(), hero.name + ' — HEAL WHO?');
+    hero.castT = 22; sfx('heal');
+    var amt = Math.min(sp.power + irnd(-4, 6), ally.maxhp - ally.hp);
+    ally.hp += amt;
+    addFloater(heroCX(party.indexOf(ally)), HERO_SLOTS[party.indexOf(ally)].y + 24, '+' + amt, '#7be382');
+    addSparks(heroCX(party.indexOf(ally)), HERO_SLOTS[party.indexOf(ally)].y + 60, '#7be382', 16);
     refreshHUD();
+    await sleep(350);
+    await say(hero.name, sp.line + ' (' + ally.name + ' +' + amt + ' HP)');
+    return;
+  }
+  var foe = await pickFoe();
+  if(sp.type === 'gamble'){
+    await say('NARRATOR', sp.line);
+    if(Math.random() < sp.whiff){
+      hero.lunge = -250; sfx('swing');
+      await sleep(180);
+      hero.swingT = 12;
+      addFloater(foeCX(foe), foe.slot.y + 30, 'WHIFF!', '#9fd8ff');
+      await sleep(300);
+      hero.lunge = 0;
+      await sleep(140);
+      await say('BRUNO', 'The sword is decorative! IT WAS ALWAYS DECORATIVE! ...That one doesn\'t count.');
+      refreshHUD();
+      return;
+    }
+    hero.sparkle = 24;
+    await strikeFoe(hero, idx, foe, sp.mult, 'crit');
+    await say('NARRATOR', 'CRIT FISHING PAYS OFF! The Display Sword remembers being a sword!');
+    return;
+  }
+  // damage special (Calab)
+  hero.sparkle = 30;
+  await strikeFoe(hero, idx, foe, sp.mult, 'sparkle');
+  await say('NARRATOR', sp.line);
+}
+
+async function heroItem(hero, idx){
+  var koAllies = party.filter(function(h){ return h.ko; });
+  var items = [
+    { label:'Potion — heal 45 HP (x' + G.potions + ')', disabled: G.potions <= 0 },
+    { label:'Phoenix Feather — revive (x' + G.feathers + ')', disabled: G.feathers <= 0 || koAllies.length === 0 },
+    { label:'BACK' }
+  ];
+  var c = await openMenu(items, hero.name + ' — ITEMS');
+  if(c === 2) return false;
+  if(c === 0){
+    var ally = await pickAllyFrom(aliveHeroes(), 'USE POTION ON WHO?');
+    G.potions--; sfx('potion');
+    var amt = Math.min(45, ally.maxhp - ally.hp); ally.hp += amt;
+    var ai = party.indexOf(ally);
+    addFloater(heroCX(ai), HERO_SLOTS[ai].y + 24, '+' + amt, '#7be382');
+    addSparks(heroCX(ai), HERO_SLOTS[ai].y + 60, '#7be382', 12);
+    refreshHUD();
+    await say(hero.name, 'Glug glug. Tastes like cherries, chlorine and poor decisions. (+' + amt + ' HP)');
+    return true;
+  }
+  if(c === 1){
+    var ally2 = await pickAllyFrom(koAllies, 'REVIVE WHO?');
+    G.feathers--; sfx('heal');
+    ally2.ko = false; ally2.hp = Math.ceil(ally2.maxhp * 0.4);
+    var ai2 = party.indexOf(ally2);
+    addFloater(heroCX(ai2), HERO_SLOTS[ai2].y + 24, 'REVIVED!', '#ffd23f');
+    addSparks(heroCX(ai2), HERO_SLOTS[ai2].y + 60, '#ffd23f', 18);
+    refreshHUD();
+    await say('NARRATOR', ally2.name + ' is back on their feet! The feather smelled faintly of chicken. Nobody asks questions.');
+    return true;
+  }
+  return false;
+}
+
+var DEFEND_LINES = [
+  'Calab braces behind the skimmer net. It is mostly holes. He believes in the holes.',
+  'Dotty raises the first-aid kit like a tiny, furious shield.',
+  'Bruno hides behind the Display Sword. It is foam. He believes in the foam.',
+  'The party member catches their breath and flexes, briefly, at no one.'
+];
+var RUN_LINES = [ 'A strategic backstroke — backwards!', 'Tactical retreat! Very knightly! Historically accurate!' ];
+
+async function heroTurn(hero, idx){
+  B.activeIdx = idx;
+  hero.defending = false; // last round's guard drops as your new turn begins
+  refreshHUD();
+  while(true){
+    var sp = HEROES_DEF[hero.key].special;
     var items = [
       { label:'FIGHT' },
-      { label:'SPECIAL — Dazzling Skim (8 MP)', disabled: P.mp < 8 },
+      { label:'SPECIAL — ' + sp.name + ' (' + sp.mp + ' MP)', disabled: hero.mp < sp.mp },
       { label:'DEFEND (+4 MP)' },
-      { label:'ITEM — Potion x' + P.potions, disabled: P.potions <= 0 },
-      { label:'RUN' }
+      { label:'ITEM' },
+      { label:'RUN', disabled: !B.canRun }
     ];
-    var choice = await openMenu(items);
-    totalTurns++; turnNo++;
-
-    if(choice === 4){ // RUN
-      if(key === 'scotty'){
-        await say('NARRATOR', 'You cannot run from Scotty. He has your scent, your store credit, and a loyalty card in your name.');
-      } else if(Math.random() < 0.65){
-        sfx('run');
-        await say('CALAB', 'A strategic backstroke — backwards!');
-        fled = true; break;
-      } else {
-        await say('NARRATOR', 'Calab trips over his own skimmer net. The escape is... postponed.');
-      }
+    var c = await openMenu(items, hero.name + '  —  Lv ' + G.level + '  —  HP ' + hero.hp + '/' + hero.maxhp);
+    totalTurns++;
+    if(c === 0){
+      var foe = await pickFoe();
+      await strikeFoe(hero, idx, foe, 1, null);
+      return null;
     }
-    else if(choice === 3){ // POTION
-      P.potions--; sfx('potion');
-      var heal = Math.min(45, P.maxhp - P.hp); P.hp += heal;
-      addFloater(720, 270, '+' + heal, '#7be382'); addSparks(700, 320, '#7be382', 12);
-      refreshHUD();
-      await say('CALAB', 'Glug glug. Tastes like cherries, chlorine and poor decisions. (+' + heal + ' HP)');
+    if(c === 1){
+      await heroSpecial(hero, idx);
+      return null;
     }
-    else if(choice === 2){ // DEFEND — brace behind the net, breathe, recover MP
+    if(c === 2){
       sfx('defend');
-      defending = true;
-      var mpGain = Math.min(4, P.maxmp - P.mp); P.mp += mpGain;
-      addFloater(720, 270, 'DEFEND', '#9fd8ff');
-      if(mpGain > 0) addFloater(720, 310, '+' + mpGain + ' MP', '#5aa2ff');
+      hero.defending = true;
+      var g = Math.min(4, hero.maxmp - hero.mp); hero.mp += g;
+      addFloater(heroCX(idx), HERO_SLOTS[idx].y + 8, 'DEFEND', '#9fd8ff');
+      if(g > 0) addFloater(heroCX(idx), HERO_SLOTS[idx].y + 44, '+' + g + ' MP', '#5aa2ff');
       refreshHUD();
-      await say('NARRATOR', irnd(0,1) === 0
-        ? 'Calab braces behind the skimmer net. It is mostly holes. He believes in the holes.'
-        : 'Calab catches his breath and flexes, briefly, at no one. The shirt survives. Somehow.');
+      await say('NARRATOR', DEFEND_LINES[hero.key === 'calab' ? 0 : hero.key === 'dotty' ? 1 : hero.key === 'bruno' ? 2 : 3]);
+      return null;
     }
-    else { // FIGHT / SPECIAL — lunge in, SWING the net, monster recoils
-      var special = (choice === 1);
-      if(special){ P.mp -= 8; B.sparkle = 30; }
-      var crit = Math.random() < 0.15;
-      var dmg = damageRoll(P.atk * (special ? 1.9 : 1), 3);
-      if(crit) dmg = Math.round(dmg * 1.8);
-      B.heroLunge = 175; sfx('swing');
-      await sleep(170);
-      B.swingT = 12; sfx(special ? 'sparkle' : (crit ? 'crit' : 'hit'));
-      mon.hp -= dmg; B.monFlash = 22; B.monRecoil = 30;
-      if(crit) shake = 9;
-      addFloater(280, 280, dmg + (crit ? '!' : ''), crit ? '#ffd23f' : '#ffffff');
-      addSparks(300, 330, special ? '#fff6a5' : '#dfe6f2', special ? 18 : 10);
-      await sleep(300);
-      B.heroLunge = 0;
-      await sleep(120);
-      refreshHUD();
-      if(mon.hp <= 0) break;
-      if(special) await say('NARRATOR', 'The Dazzling Skim! He skims the monster like a leaf in the deep end. His hair sparkles so hard the monster needs a moment.');
+    if(c === 3){
+      var used = await heroItem(hero, idx);
+      if(used) return null;
+      continue;
     }
-
-    // ---- monster's turn ----
-    if(mon.hp > 0 && P.hp > 0){
-      await sleep(250);
-      var useSpecial = def.special && turnNo > 1 && Math.random() < 0.32;
-      if(useSpecial){
-        // TELEGRAPHED: the joke lands first, then the move does
-        sfx('telegraph');
-        await banner(mon.name + ' is winding up...', 950);
-        await say(mon.name, def.special.line);
-        await sleep(200);
-      } else if(Math.random() < 0.45){
-        await say(mon.name, def.lines[irnd(0, def.lines.length-1)]);
+    if(c === 4){
+      if(Math.random() < 0.7){
+        sfx('run');
+        await say(hero.name, RUN_LINES[irnd(0, RUN_LINES.length - 1)]);
+        return 'fled';
       }
-      B.monLunge = useSpecial ? 175 : 130; sfx('swing');
-      await sleep(170);
-      var mdmg = damageRoll(mon.atk * (useSpecial ? def.special.mult : 1), 2.5);
-      var blocked = false;
-      if(defending){ mdmg = Math.max(1, Math.ceil(mdmg / 2)); blocked = true; defending = false; }
-      P.hp -= mdmg; flashRed = 0.28; sfx(useSpecial ? 'crit' : 'hurt');
-      if(useSpecial) shake = 7;
-      if(useSpecial) addFloater(700, 225, def.special.name + '!', '#ffd23f');
-      addFloater(720, 270, mdmg + (blocked ? ' (blocked)' : ''), blocked ? '#9fd8ff' : '#ff7b72');
-      addSparks(690, 330, '#ff7b72', useSpecial ? 14 : 7);
-      await sleep(280);
-      B.monLunge = 0;
-      await sleep(100);
-      refreshHUD();
-      if(P.hp <= 0) break;
+      await say('NARRATOR', 'The escape is blocked! The monsters are standing in the way, being monsters about it.');
+      return null;
     }
-    if(B.monFlash > 0) B.monFlash = 0;
-    if(B.sparkle > 0) B.sparkle = 0;
+  }
+}
+
+async function foeTurn(foe){
+  if(foe.hp <= 0) return;
+  var alive = aliveHeroes();
+  if(!alive.length) return;
+  var target = alive[irnd(0, alive.length - 1)];
+  var tIdx = party.indexOf(target);
+  await sleep(220);
+  var useSpecial = foe.special && B.round > 1 && Math.random() < 0.3;
+  if(useSpecial){
+    sfx('telegraph');
+    await banner(foe.name + ' is winding up...', 900);
+    await say(foe.name, foe.special.line);
+    await sleep(150);
+  } else if(Math.random() < 0.3){
+    await say(foe.name, foe.lines[irnd(0, foe.lines.length - 1)]);
+  }
+  foe.lunge = 150; sfx('swing');
+  await sleep(170);
+  var dmg = damageRoll(foe.atk * (useSpecial ? foe.special.mult : 1), 2.5);
+  var blocked = false;
+  if(target.defending){ dmg = Math.max(1, Math.ceil(dmg / 2)); blocked = true; }
+  target.hp -= dmg; flashRed = 0.25; sfx(useSpecial ? 'crit' : 'hurt');
+  if(useSpecial) shake = 6;
+  if(useSpecial) addFloater(heroCX(tIdx), HERO_SLOTS[tIdx].y - 8, foe.special.name + '!', '#ffd23f');
+  addFloater(heroCX(tIdx), HERO_SLOTS[tIdx].y + 26, dmg + (blocked ? ' (blocked)' : ''), blocked ? '#9fd8ff' : '#ff7b72');
+  addSparks(heroCX(tIdx), HERO_SLOTS[tIdx].y + 62, '#ff7b72', useSpecial ? 12 : 7);
+  if(target.hp <= 0){
+    target.hp = 0; target.ko = true; target.defending = false;
+    addFloater(heroCX(tIdx), HERO_SLOTS[tIdx].y + 62, 'KO!', '#e5484d');
+    sfx('lose');
+  }
+  refreshHUD();
+  await sleep(260);
+  foe.lunge = 0;
+  await sleep(90);
+}
+
+function postBattleRecovery(){
+  party.forEach(function(h){
+    h.defending = false;
+    if(h.ko){ h.ko = false; h.hp = Math.ceil(h.maxhp * 0.25); }
+    else { h.hp = Math.min(h.maxhp, h.hp + Math.ceil(h.maxhp * 0.25)); }
+    h.mp = Math.min(h.maxmp, h.mp + Math.ceil(h.maxmp * 0.3));
+  });
+}
+
+/* enc: { enemies:[key | {key,hp,atk}], ground, banner, canRun, winLine } */
+async function runBattle(enc){
+  var foes = enc.enemies.map(function(e){
+    var key = typeof e === 'string' ? e : e.key;
+    var d = MONSTERS[key];
+    return { key:key, name:d.name, sprite:d.sprite, scale:d.scale, gridW:GRIDW[d.sprite],
+             hp:(e.hp || d.hp), maxhp:(e.hp || d.hp), atk:(e.atk || d.atk),
+             xp:d.xp, gold:d.gold, lines:d.lines, special:d.special, win:d.win,
+             slot:null, lunge:0, lungeCur:0, recoil:0, flash:0 };
+  });
+  var slots = foeSlots(foes.length);
+  foes.forEach(function(f, i){ f.slot = slots[i]; });
+  B = { foes:foes, ground:enc.ground || 'field', activeIdx:-1, canRun:!!enc.canRun, round:0 };
+  party.forEach(function(h){ h.lunge = 0; h.lungeCur = 0; h.swingT = 0; h.defending = false; });
+  sceneFn = battleScene;
+  $('stage').classList.add('battling');
+  setMusicMode('battle');
+  showHUD(true);
+  await banner(enc.banner, 2100);
+
+  var result = null;
+  while(!result){
+    B.round++;
+    for(var i=0;i<party.length && !result;i++){
+      if(party[i].ko) continue;
+      var r = await heroTurn(party[i], i);
+      if(r === 'fled') result = 'fled';
+      else if(aliveFoes().length === 0) result = 'win';
+    }
+    if(result) break;
+    for(var j=0;j<foes.length;j++){
+      if(foes[j].hp <= 0) continue;
+      await foeTurn(foes[j]);
+      if(aliveHeroes().length === 0){ result = 'lose'; break; }
+    }
   }
 
+  B.activeIdx = -1;
   showHUD(false);
+  $('stage').classList.remove('battling');
   setMusicMode('title');
-  if(P.hp <= 0){
-    sfx('lose');
-    sceneFn = function(t){ drawSky(t); drawGround('field'); };
-    await say('NARRATOR', 'Calab has fallen. His hair, however, remains perfect. Somewhere, Scotty laughs over a shrink-wrapped board game.');
-    B = null;
-    return 'lose';
-  }
-  if(fled){ B = null; return 'fled'; }
+  if(result === 'lose'){ sfx('lose'); B = null; return 'lose'; }
+  if(result === 'fled'){ B = null; return 'fled'; }
 
   sfx('win');
-  P.gold += def.gold; P.xp += def.xp;
-  await banner('VICTORY!\n+' + def.xp + ' XP   +' + def.gold + ' GOLD', 1800);
-  await say('NARRATOR', def.win);
-  // level up?
-  while(P.xp >= P.xpNext){
-    P.level++; P.xp -= P.xpNext; P.xpNext = Math.round(P.xpNext * 1.5);
-    P.maxhp += 9; P.maxmp += 3; P.atk += 3; P.hp = P.maxhp; P.mp = P.maxmp;
+  var xpGain = 0, goldGain = 0;
+  foes.forEach(function(f){ xpGain += f.xp; goldGain += f.gold; });
+  G.gold += goldGain; G.xp += xpGain; G.totalXp += xpGain;
+  await banner('VICTORY!\n+' + xpGain + ' XP   +' + goldGain + ' GOLD', 1800);
+  await say('NARRATOR', enc.winLine || foes[foes.length - 1].win);
+  while(G.xp >= G.xpNext){
+    G.level++; G.xp -= G.xpNext; G.xpNext = Math.round(G.xpNext * 1.5);
+    party.forEach(function(h){ applyLevel(h); h.hp = h.maxhp; h.mp = h.maxmp; h.ko = false; });
     sfx('level');
-    await banner('LEVEL UP! Calab is now level ' + P.level + '!\nHis confidence grows. Nothing else does, but still.', 2000);
+    await banner('LEVEL UP! The party is now level ' + G.level + '!\nEveryone feels taller. Bruno was already tall. He feels it anyway.', 2000);
   }
+  postBattleRecovery();
+  await say('NARRATOR', 'The party catches its breath. Dotty hands out bandages and unsolicited advice. (Everyone recovers some HP and MP.)');
   B = null;
   return 'win';
 }
@@ -1206,27 +1618,102 @@ function scoreTableHTML(list){
   return h + '</table>';
 }
 function finalScore(){
-  return Math.max(0, P.gold + P.xp * 2 + (P.level - 1) * 50 - totalTurns * 4);
+  if(!G) return 0;
+  return Math.max(0, G.gold + G.totalXp * 2 + (G.level - 1) * 75 - totalTurns * 3);
 }
 
 /* ============================================================
-   THE CAMPAIGN — a funny little story in several poor decisions
+   STORY SCENES — the party, travelling, resting, shopping.
+   The player always knows where they are and why.
    ============================================================ */
-function fieldScene(t){ drawSky(t); drawGround('field'); drawCalab(640, 292 + Math.sin(t/280)*4, 6.4, {}); }
-function throneScene(t){ drawThroneRoom(); drawCalab(620, 292, 6.4, {}); }
-function dungeonScene(t){ drawSky(t); drawGround('dungeon'); drawCalab(640, 292 + Math.sin(t/280)*4, 6.4, {}); }
+function drawPartyLine(t, y, scale, startX, gap){
+  party.forEach(function(h, i){
+    SPRITES[h.sprite](startX + i * gap, y + Math.sin(t/270 + i * 1.9) * 4, scale, {});
+  });
+}
+function thronePartyScene(t){ drawThroneRoom(); drawPartyLine(t, 298, 5.8, 140, 265); }
+function travelFieldScene(t){ drawSky(t); drawGround('field'); drawSignpost(); drawPartyLine(t, 296, 5.8, 305, 190); }
+function travelDungeonScene(t){ drawSky(t); drawGround('dungeon'); drawPartyLine(t, 296, 5.8, 305, 190); }
+function cabanaScene(t){
+  drawSky(t); drawGround('field');
+  // the famous Sunny Palm umbrella (one palm, zero palms, it's a painting of a palm)
+  ctx.fillStyle = '#5d3a1a'; ctx.fillRect(792,306,8,122);
+  ctx.fillStyle = '#e63946'; ctx.fillRect(724,272,144,16); ctx.fillRect(740,256,112,16);
+  ctx.fillStyle = '#f4f1de'; ctx.fillRect(724,272,144,5);
+  ctx.fillStyle = '#8a5a2b'; ctx.fillRect(700,392,64,10); ctx.fillRect(706,402,6,26); ctx.fillRect(752,402,6,26); // a deck table, stew-adjacent
+  drawPartyLine(t, 300, 5.6, 120, 205);
+}
 
+async function travel(lines, ground){
+  sceneFn = ground === 'dungeon' ? travelDungeonScene : travelFieldScene;
+  for(var i=0;i<lines.length;i++) await say(lines[i][0], lines[i][1]);
+}
+
+/* a fight, with the full FF entrance: story beat -> POP -> battle.
+   If the party flees a fight the story needs won, it comes back. */
+async function fight(enc, fledLine){
+  while(true){
+    await encounterFX();
+    var r = await runBattle(enc);
+    if(r === 'win') return 'win';
+    if(r === 'lose') return 'lose';
+    // fled: the story still needs this fight won — regroup and go back in
+    sceneFn = enc.ground === 'dungeon' ? travelDungeonScene : travelFieldScene;
+    await say('NARRATOR', fledLine || 'The enemy is still there. Being an enemy. The party goes back in.');
+  }
+}
+
+async function shopBeat(keeper){
+  var done = false;
+  while(!done){
+    var c = await openMenu([
+      { label:'Potion — 30g  (have ' + G.potions + ')', disabled: G.gold < 30 },
+      { label:'Phoenix Feather — 80g  (have ' + G.feathers + ')', disabled: G.gold < 80 },
+      { label:'That\'s everything, thanks' }
+    ], keeper + '  —  YOUR GOLD: ' + G.gold + 'g');
+    if(c === 0){
+      G.gold -= 30; G.potions++; sfx('potion');
+      await say(keeper, 'One potion. Tastes of cherries, chlorine and destiny.');
+    } else if(c === 1){
+      G.feathers++; G.gold -= 80; sfx('heal');
+      await say(keeper, 'One phoenix feather. The phoenix has been informed. The phoenix is fine with it. Mostly.');
+    } else done = true;
+  }
+}
+
+async function restBeat(){
+  sceneFn = cabanaScene;
+  await banner('~ THE SUNNY PALM CABANA ~', 1700);
+  await say('CABANA KEEPER', 'Well, well. If it isn\'t the Table\'s own pool boy, and he brought FRIENDS. Deck chairs are free. Towels are free. The Mystery Stew is also free, because legally we cannot charge for it.');
+  await say('CALAB', 'My own cabana! Staff discount: one hundred percent! A knight rests before the darkness, good keeper.');
+  await say('DOTTY', 'He\'s going to nap in the deck chair and call it "regenerating". Watch.');
+  await say('BRUNO', 'Wake me when it\'s time to hit things. Or when the stew is ready. Whichever is first. It\'s the same alarm, honestly.');
+  party.forEach(function(h){ h.hp = h.maxhp; h.mp = h.maxmp; h.ko = false; h.defending = false; });
+  sfx('heal');
+  await say('NARRATOR', 'The party rests. HP and MP fully restored, heroes un-KO\'d, towels everywhere. Calab applies sunscreen in his sleep. He dreams of golden dice, all natural twenties.');
+  await say('CABANA KEEPER', 'Before you go — the keeper\'s shelf. Potions, feathers, extremely reasonable prices.');
+  await shopBeat('CABANA KEEPER');
+}
+
+/* ============================================================
+   THE CAMPAIGN — a proper little FF story now: scenes between
+   every fight, friends joining along the way, and Scotty
+   waiting at the end of it like a final exam in a cape.
+   ============================================================ */
 async function campaign(){
-  P = newPlayer(); totalTurns = 0;
+  G = newGameState();
+  party = [ makeHero('calab') ];
+  totalTurns = 0;
   $('titleScreen').classList.remove('on');
+  $('endScreen').classList.remove('on');
 
   /* ---- THE MOVIE ---- */
   await introScene();
   closeBars();
 
   /* ---- Scene 1: the great hall of the Northern War Table ---- */
-  sceneFn = throneScene;
-  await say('KING SNOW', 'Calab. Scotty the Game Goblin has stolen the GOLDEN D20 — the prize of tomorrow\'s tournament at the Northern War Table. Gone. Hoarded.');
+  sceneFn = thronePartyScene;
+  await say('KING SNOW', 'Calab. Scotty the Game Goblin has stolen the GOLDEN D20 — the prize of tomorrow\'s tournament at the Northern War Table. Gone. Hoarded. Probably shrink-wrapped by now.');
   await say('CALAB', 'Fear not, Your Majesty! I, Sir Calab, champion of the Northern War Table, shall—');
   await say('NARRATOR', 'He is the shop\'s pool boy. The King knighted him this morning. With a pool noodle. The shirt is his own choice. It is two sizes too small. It is ALWAYS two sizes too small.');
   await say('KING SNOW', 'You know every corner of this shop, Calab. Even the pool out back. Especially the pool out back. And you are the only one who showed up.');
@@ -1234,65 +1721,126 @@ async function campaign(){
   await say('DISTANT VOICE', '...polo.');
   await say('NARRATOR', 'He does that every time. Every single time. He is also wearing SPF 50. Indoors.');
 
-  /* ---- Battle 1: slime ---- */
-  sceneFn = fieldScene;
-  await say('NARRATOR', 'On the Royal Road, a menace wobbles. A puddle with ambitions.');
-  var r = await runBattle('slime', 'field');
-  if(r === 'lose') return endGame(false);
-  if(r === 'fled') await say('NARRATOR', 'Calab bravely ran away, then remembered the slime was guarding the road. All of it. Everywhere. He came back.');
-  if(r === 'fled'){ r = await runBattle('slime', 'field'); if(r !== 'win') return endGame(false); }
-  await say('CALAB', 'One monster down! FOR THE NORTHERN WAR TABLE!');
-  await say('NARRATOR', 'He is keeping score on a napkin. The napkin is a receipt. For sunscreen.');
+  /* ---- Recruit #1: DOTTY ---- */
+  await say('DOTTY', 'Absolutely not. You are not going alone. Last tournament a man lost a game and cried for two hours. TWO. You need a healer, and you need adult supervision. I am both.');
+  await say('CALAB', 'Dotty! The Table\'s own dice-witch! Your bandages are legend!');
+  await say('DOTTY', 'My bandages are gauze, darling. The legend is my patience. I heal by rolling, I roll beautifully, and if anyone bleeds on the merchandise I will end them myself.');
+  party.push(makeHero('dotty'));
+  sfx('join');
+  await banner('DOTTY HAS JOINED THE PARTY!\nHer SPECIAL, Patch-Up Roll, heals an ally.', 2200);
+  await say('NARRATOR', 'A party of two! Calab is moved. He salutes with the skimmer. He hits a light fitting. The light fitting is fine. The saluting needs work.');
 
-  /* ---- Battle 2: tax goblin ---- */
-  await say('NARRATOR', 'Deeper down the road, paperwork rustles in the bushes... and somewhere behind it all: Scotty. Always Scotty.');
-  r = await runBattle('goblin', 'field');
-  if(r === 'lose') return endGame(false);
-  if(r === 'fled'){ await say('NARRATOR', 'You cannot outrun taxes. The goblin reappears, with interest.'); r = await runBattle('goblin', 'field'); if(r !== 'win') return endGame(false); }
-  await say('CALAB', 'He tried to tax my skimmer! My skimmer is a family heirloom!');
-  await say('NARRATOR', 'He bought the skimmer last Tuesday. The receipt is still in his pocket.');
+  /* ---- The shop beat: stock up before the road ---- */
+  await say('SHOPKEEP PAM', 'Before you heroes go — supplies! Potions for the hurting, feathers for the fallen. The King has opened a tab. The King has opened SO many tabs.');
+  await shopBeat('SHOPKEEP PAM');
+  await say('SHOPKEEP PAM', 'Go on, then. And Calab — if you die, your locker still needs cleaning out. Motivation!');
 
-  /* ---- The Cabana beat: a free heal and a questionable towel ---- */
-  sceneFn = fieldScene;
-  await banner('~ THE SUNNY PALM CABANA ~', 1700);
-  await say('CABANA KEEPER', 'A deck chair, a fresh towel, and our famous Mystery Stew. The mystery is: why is there stew at a pool?');
-  await say('CALAB', 'I shall rest! A knight of the pool must be at full strength to roll destiny!');
-  P.hp = P.maxhp; P.mp = P.maxmp; P.potions = Math.max(P.potions, 2);
-  sfx('potion');
-  await say('NARRATOR', 'Calab naps like a baby. A large, sunburned baby. HP and MP fully restored! He dreams of golden dice, all of them natural twenties, and applies sunscreen in his sleep.');
+  /* ---- Travel: the Royal Road ---- */
+  await travel([
+    ['NARRATOR', 'The party sets out on the Royal Road: a pool boy, a dice-witch, and a quest. The road is long. The company is... this.'],
+    ['CALAB', 'A fine day for heroism! Smell that air, Dotty! Adventure! Destiny!'],
+    ['DOTTY', 'I smell a puddle. A big one. Calab. Calab, the puddle is looking at us.'],
+    ['CALAB', 'Then it shall look upon JUSTICE. Nobody menaces the Northern War Table\'s road!']
+  ], 'field');
 
-  /* ---- Battle 3: karen ---- */
-  await say('NARRATOR', 'Outside the cabana, a commotion. Someone is demanding a manager. The cabana has no manager. It never did. Scotty knew that when he hired her.');
-  r = await runBattle('karen', 'field');
+  /* ---- Battle 1: the puddle ambush ---- */
+  await say('NARRATOR', 'The puddle rises. Two puddles. Scotty keeps them by the road like wet, wobbling toll collectors.');
+  var r = await fight({ enemies:['slime','slime'], ground:'field', canRun:true,
+    banner:'A wild PUDDLE SLIME appeared!\nIt brought a friend. Cowardly. Effective.',
+    winLine:'The slimes evaporate into a fine, smug mist. Somewhere down the road, a much larger problem is counting his games.' },
+    'The slimes own this road. All of it. Everywhere. The party regroups, wetter and angrier, and goes back in.');
   if(r === 'lose') return endGame(false);
-  if(r === 'fled'){ await say('KAREN', 'OH NO YOU DON\'T. I AM NOT DONE SPEAKING.'); r = await runBattle('karen', 'field'); if(r !== 'win') return endGame(false); }
-  await say('CALAB', 'She was the toughest foe yet. She made me fill out a comment card about my own defeat.');
+  await say('DOTTY', 'See? Healing. Already essential. You\'re welcome.');
+  await say('CALAB', 'One menace down! FOR THE NORTHERN WAR TABLE!');
 
-  /* ---- Battle 4: sir chugs, in the dungeon ---- */
-  sceneFn = dungeonScene;
-  await say('NARRATOR', 'Beneath the hills lies Scotty\'s lair. It smells of shrink wrap and destiny.');
-  r = await runBattle('ogre', 'dungeon');
+  /* ---- Recruit #2: BRUNO, in a ditch ---- */
+  sceneFn = travelFieldScene;
+  await say('VOICE FROM A DITCH', '...ow. Oi. OI. Down here. Mind the sword. Mind the— that\'s my beard. Mind everything, actually.');
+  await say('CALAB', 'A fallen warrior! In a ditch! State your name, ditch knight!');
+  await say('BRUNO', 'Bruno. Regular at the Table since before you were a pool boy. Scotty\'s puddle pets jumped me at the toll bridge. They took my tournament entry fee. And my CHAIR. A man\'s chair, Calab.');
+  await say('DOTTY', 'He\'s fine. Bruised pride, bruised everything else. Nothing a bandage and violence won\'t fix.');
+  await say('BRUNO', 'Then let\'s do violence. I brought the Display Sword down off the wall for this. The tag\'s still on it. NOT FOR SALE, it says. Scotty\'s about to learn what that means.');
+  party.push(makeHero('bruno'));
+  sfx('join');
+  await banner('BRUNO HAS JOINED THE PARTY!\nHis SPECIAL, Crit Fishing, hits huge — or whiffs gloriously.', 2200);
+  await say('NARRATOR', 'A party of three! The classic number. One hero, one healer, one Bruno. Scotty, somewhere, feels a chill and blames the shrink wrap.');
+
+  /* ---- Travel: to the toll bridge ---- */
+  await travel([
+    ['BRUNO', 'The toll bridge is ahead. Scotty put his accountant on it. An ACCOUNTANT, on a BRIDGE. The man has no respect for genre.'],
+    ['DOTTY', 'An accountant who works for a goblin who steals dice. I have questions about his life choices and I intend to ask them at swordpoint.'],
+    ['CALAB', 'Then let us go and be extremely educational!']
+  ], 'field');
+
+  /* ---- Battle 2: the toll bridge ---- */
+  await say('TAX GOBLIN', 'TOLL. Also: a toll-administration fee. Also: a fee for asking about the fees. Also— is that the DISPLAY SWORD? That is NOT FOR—');
+  r = await fight({ enemies:['goblin','slime'], ground:'field', canRun:true,
+    banner:'The TAX GOBLIN blocks the bridge!\nHis escort is a puddle. A professional puddle.',
+    winLine:'The bridge is free! The goblin\'s last invoice flutters into the river, where it is immediately fined by fish.' },
+    'You cannot outrun taxes. The goblin reappears at the bridge, with interest, and the puddle has brought a clipboard.');
   if(r === 'lose') return endGame(false);
-  if(r === 'fled'){ await say('NARRATOR', 'Sir Chugs blocks the corridor. All of the corridor. There is no way around the corridor.'); r = await runBattle('ogre', 'dungeon'); if(r !== 'win') return endGame(false); }
+  await say('BRUNO', 'That\'s for my chair. The fee was also for my chair. Everything is for my chair.');
+  await say('DOTTY', 'Onward, boys. And if anyone says the word "cabana", I am buying the first round of stew.');
+
+  /* ---- The rest beat: the Sunny Palm Cabana ---- */
+  await restBeat();
+  await say('NARRATOR', 'Rested, stocked, and only slightly stewed, the party marches on. Ahead: the hills. Behind them, a voice rises over the cabana wall...');
+
+  /* ---- Mid-boss: FERAL KAREN ---- */
+  sceneFn = travelFieldScene;
+  await say('FERAL KAREN', 'EXCUSE ME. EXCUSE ME. I have been waiting by this cabana for THREE HOURS to speak to the manager of this quest, and you three are the closest thing to management I have EVER seen.');
+  await say('CALAB', 'Madam, we are on a quest for the Golden D20 of the—');
+  await say('FERAL KAREN', 'I DON\'T CARE ABOUT YOUR D20. Scotty said you\'d say that. Scotty said you\'d say EXACTLY that. I am filming this. I am filming ALL of this.');
+  await say('BRUNO', 'She\'s got the goblin with her. As a witness. He\'s got a clipboard. I hate how organised evil has become.');
+  r = await fight({ enemies:[{key:'karen', hp:170, atk:12}, 'goblin'], ground:'field', canRun:false,
+    banner:'FERAL KAREN demands the manager!\nThe Tax Goblin is here as her witness.',
+    winLine:'Karen storms off to find the manager of the afterlife. The goblin leaves a five-star review of his own defeat. Force of habit.' },
+    '');
+  if(r === 'lose') return endGame(false);
+  await say('DOTTY', 'The toughest foe yet, and she never even threw a punch. She threw STANDARDS.');
+  await say('CALAB', 'She made me fill out a comment card about my own victory. I gave us five stars. I stand by it.');
+
+  /* ---- Travel: into the hills, to Scotty's lair ---- */
+  await travel([
+    ['NARRATOR', 'Beneath the hills lies Scotty\'s lair. It smells of shrink wrap, dust, and destiny.'],
+    ['DOTTY', 'Torches. Stone doors. A welcome mat that says "GO AWAY" in four languages. Subtle.'],
+    ['BRUNO', 'That\'s the door guard ahead. Big lad. I know him. Chugs. He once ate a chair at the Table. A good chair. A load-bearing chair.'],
+    ['CALAB', 'Then we shall avenge two chairs today. FOR THE NORTHERN WAR TABLE!']
+  ], 'dungeon');
+
+  /* ---- Battle 4: the lair door ---- */
+  await say('SIR CHUGS', 'Halt. Members only. ...Are you members? You look... hit-able. The boss says hit-able people get hit. Sorry. It\'s the job. I ate a chair once.');
+  r = await fight({ enemies:['ogre','goblin'], ground:'dungeon', canRun:true,
+    banner:'SIR CHUGS blocks the lair door!\nThe Tax Goblin is doing his paperwork nearby.',
+    winLine:'Sir Chugs falls asleep mid-fall, guarding the door in his dreams. The way in is open.' },
+    'Sir Chugs IS the corridor. There is no way around the corridor. The party goes back in, politely, through the front of him.');
+  if(r === 'lose') return endGame(false);
   await say('CALAB', 'The lair is clear! Only one goblin remains. I can hear him... counting his games... aloud. By edition.');
 
-  /* ---- FINAL BOSS ---- */
+  /* ---- Final approach: the hoard ---- */
+  sceneFn = function(t){ drawThroneRoom(); drawPartyLine(t, 298, 5.8, 140, 265); };
   await say('SCOTTY', 'WHO DARES ENTER THE HOARD?');
-  await say('CALAB', 'It is I! Calab, champion of the Northern War Table!');
-  await say('SCOTTY', 'THE POOL BOY. YES. WORD TRAVELS DOWN THE GAME AISLE.');
+  await say('CALAB', 'It is I! Calab, champion of the Northern War Table! And my party!');
+  await say('DOTTY', 'Dotty. Healer. I\'ve bandaged six of your puddle pets today, Scotty. SIX. The invoice is coming.');
+  await say('BRUNO', 'Bruno. You have my chair, goblin. And my entry fee. And my Saturday. I brought the Display Sword to discuss all three.');
+  await say('SCOTTY', 'THE POOL BOY. THE AUNTIE. THE REGULAR. YES. WORD TRAVELS DOWN THE GAME AISLE.');
   await say('CALAB', '...I was going to say Brave this time.');
   await say('SCOTTY', 'RETURN THE D20? NEVER! WITH IT, THE TOURNAMENT DIES — AND EVERY GAME IN SNOWLANDIA GATHERS DUST ON MY SHELVES! MINE! ALL MINE! UNOPENED!');
-  await say('CALAB', 'Games are for PLAYING, Scotty. And that D20 rolls for the Table. FOR THE NORTHERN WAR TABLE!');
-  r = await runBattle('scotty', 'throne');
+  await say('CALAB', 'Games are for PLAYING, Scotty. And that D20 rolls for the Table. Party — FOR THE NORTHERN WAR TABLE!');
+  r = await fight({ enemies:['scotty','slime'], ground:'throne', canRun:false,
+    banner:'SCOTTY THE GAME GOBLIN descends from his hoard!\nHis last puddle pet wobbles at his side.' },
+    '');
   if(r !== 'win') return endGame(false);
 
-  /* ---- Ending ---- */
-  sceneFn = throneScene;
+  /* ---- Ending: back at the Table ---- */
+  sceneFn = thronePartyScene;
   await banner('THE GOLDEN D20 IS RECOVERED!', 2000);
-  await say('KING SNOW', 'Calab! The D20 is back! The tournament is SAVED! The crowd rolls initiative as one!');
-  await say('KING SNOW', 'For this great service, I name you... Calab the Brave, Champion of the Northern War Table.');
-  await say('CALAB', 'AT LAST! Did anyone write that down? Can I get it in writing? A plaque? A mug? A slightly bigger shirt?');
-  await say('NARRATOR', 'And so the Northern War Table was saved by its pool boy, a big skimmer net, and a shirt held together by hope and deltoids.');
+  await say('KING SNOW', 'The D20 is back! The tournament is SAVED! The crowd rolls initiative as one!');
+  await say('KING SNOW', 'For this great service, I name you all: Champions of the Northern War Table. Calab the Brave. Dotty the Patient. Bruno the... Bruno.');
+  await say('BRUNO', 'I\'ll take it. Put it on my chair. MY chair. Which I have back. Everything is fine now.');
+  await say('DOTTY', 'And if anyone bleeds celebrating, I am off duty. I am AT the party. There is a difference.');
+  await say('CALAB', 'Did anyone write the names down? Can we get them in writing? A plaque? A mug? Slightly bigger shirts for the whole party?');
+  await say('NARRATOR', 'And so the Northern War Table was saved by its pool boy, its dice-witch, its biggest regular, and a shirt held together by hope and deltoids.');
   await say('NARRATOR', 'Calab went back to skimming the shop pool. The deep end fears him now. THE END. (Scotty was later banned from the shop. He opened a rival store in a swamp. It flooded. But that is a story for Calab II: The Re-Roll.)');
   return endGame(true);
 }
@@ -1303,14 +1851,16 @@ async function campaign(){
 var pendingResult = null;
 async function endGame(won){
   setMusicMode('title');
-  sceneFn = function(t){ drawSky(t); drawCastleSilhouette(); if(P) drawCalab(430, 300, 7, {sparkle: won}); };
+  sceneFn = function(t){
+    drawSky(t); drawCastleSilhouette();
+    if(party.length) drawPartyLine(t, 300, 6.4, 190, 260);
+  };
   var sc = finalScore();
   pendingResult = won ? 'win' : 'lose';
-  $('endTitle').textContent = won ? '&#9876; QUEST COMPLETE! &#9876;' : 'THE QUEST ENDS... BADLY';
   $('endTitle').innerHTML = won ? '&#9876; QUEST COMPLETE! &#9876;' : 'THE QUEST ENDS... BADLY';
   $('endStats').innerHTML =
-    'LEVEL REACHED: ' + P.level + '<br>' +
-    'GOLD IN POUCH: ' + P.gold + '<br>' +
+    'PARTY LEVEL: ' + G.level + '<br>' +
+    'GOLD IN POUCH: ' + G.gold + '<br>' +
     'TURNS TAKEN: ' + totalTurns + '<br>' +
     'FINAL SCORE: <span style="color:#ffd23f">' + sc + '</span>';
   $('endTable').innerHTML = '';
@@ -1368,10 +1918,12 @@ document.addEventListener('keydown', function(e){
   if(e.key === 'Enter'){ sfx('confirm'); titleAction(titleSel); }
 });
 
-/* title backdrop: castle at night, Calab posing heroically */
+/* title backdrop: the whole party, posing like they mean it */
 sceneFn = function(t){
   drawSky(t); drawCastleSilhouette();
-  drawCalab(430, 296 + Math.sin(t/300)*3, 7.2, { sparkle: true });
+  drawDotty(196, 302 + Math.sin(t/300 + 2)*3, 6.2, {});
+  drawCalab(428, 292 + Math.sin(t/300)*3, 7.2, { sparkle: true });
+  drawBruno(676, 298 + Math.sin(t/300 + 4)*3, 6.4, {});
 };
 paintTitle();
 $('titleScreen').classList.add('on');
